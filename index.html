@@ -1102,6 +1102,86 @@
       .sw button[aria-pressed="true"] {
         box-shadow: 0 0 0 2px #2346a8;
       }
+      .count {
+        position: fixed;
+        z-index: 6;
+        left: 50%;
+        top: 42%;
+        transform: translate(-50%, -50%) scale(0.6);
+        opacity: 0;
+        pointer-events: none;
+        color: #fff;
+        font:
+          700 120px "Gowun Batang",
+          serif;
+        text-shadow: 0 4px 24px rgba(0, 0, 0, 0.45);
+      }
+      .count.on {
+        animation: countPop 1s ease-out forwards;
+      }
+      @keyframes countPop {
+        0% {
+          opacity: 0;
+          transform: translate(-50%, -50%) scale(1.5);
+        }
+        20% {
+          opacity: 1;
+          transform: translate(-50%, -50%) scale(1);
+        }
+        80% {
+          opacity: 1;
+        }
+        100% {
+          opacity: 0;
+          transform: translate(-50%, -50%) scale(0.9);
+        }
+      }
+      .flash {
+        position: fixed;
+        inset: 0;
+        z-index: 7;
+        background: #fff;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .flash.on {
+        animation: flashOut 0.6s ease-out;
+      }
+      @keyframes flashOut {
+        0% {
+          opacity: 0.9;
+        }
+        100% {
+          opacity: 0;
+        }
+      }
+      .shot img {
+        display: block;
+        width: auto;
+        max-width: 100%;
+        max-height: calc(100vh - 250px);
+        margin-left: auto !important;
+        margin-right: auto !important;
+        border-radius: 12px;
+        margin: 6px 0 8px;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+        -webkit-touch-callout: default;
+      }
+      .shotBtns {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        justify-content: flex-end;
+      }
+      .shotBtns label {
+        white-space: nowrap;
+        margin-right: auto;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 14px;
+      }
       .place {
         position: fixed;
         z-index: 4;
@@ -1375,6 +1455,8 @@
       <b></b>
       <small></small>
     </div>
+    <div class="count" id="count" aria-live="assertive"></div>
+    <div class="flash" id="flash"></div>
     <div class="joy" id="joy" aria-hidden="true">
       <svg viewBox="0 0 120 120">
         <path fill="#fff" d="M60 9l7 9H53zM60 111l7-9H53zM9 60l9-7v14zM111 60l-9-7v14z" />
@@ -1528,6 +1610,28 @@
         <p class="mute" id="lNote"></p>
       </div>
     </div>
+    <div class="ov" id="shotOv" role="dialog" aria-modal="true" aria-labelledby="shotH">
+      <div class="sheet wide shot">
+        <div class="sh">
+          <h2 id="shotH">찰칵! 사진이 찍혔어요</h2>
+          <button class="btn" type="button" data-close>닫기</button>
+        </div>
+        <img id="shotImg" alt="포토존에서 찍은 사진" />
+        <div class="shotBtns">
+          <label>
+            <input type="checkbox" id="shotNames" checked />
+            이름 넣기
+          </label>
+          <button class="btn" id="shotAgain" type="button">다시 찍기</button>
+          <button class="btn" id="shotShare" type="button" hidden>공유하기</button>
+          <button class="btn primary" id="shotSave" type="button">사진 저장</button>
+        </div>
+        <p class="mute">
+          휴대폰에서는 사진을 길게 눌러 저장할 수도 있어요. 사진은 내 기기에만 저장되고, 어디에도 올라가지
+          않아요.
+        </p>
+      </div>
+    </div>
     <div class="ov" id="mOv" role="dialog" aria-modal="true" aria-labelledby="mH">
       <div class="sheet wide">
         <div class="sh">
@@ -1576,6 +1680,8 @@
           <span>걷기 · Shift로 빨리 걷기</span>
           <kbd>조이스틱</kbd>
           <span>휴대폰에서는 왼쪽 아래 동그라미를 밀어 걷기 · 끝까지 밀면 빨리 걷기</span>
+          <kbd>포토존</kbd>
+          <span>갤러리 앞 레드카펫에 서서 아래 ‘사진 찍기’ → 3초 뒤 찰칵, 사진을 저장할 수 있어요</span>
           <kbd>안내판 · 길 표시</kbd>
           <span>갈림길마다 가는 방향을 알려 줘요 · 안내판을 누르면 둘러보기</span>
           <kbd>Q · E</kbd>
@@ -3035,6 +3141,7 @@
         { id: "garden", name: "기도의 정원", x: -15.5, z: -11, r: -Math.PI / 2, d: "촛불 · 기도의 벽" },
         { id: "cafe", name: "로뎀카페", x: 15, z: 32, r: Math.PI, d: "커피 내리기" },
         { id: "pond", name: "연못 쉼터", x: -9, z: 31.5, r: -Math.PI / 2, d: "물가 벤치" },
+        { id: "photo", name: "포토존", x: 33, z: 12.2, r: 0, d: "함께 사진 찍기" },
       ];
       const PATHS = [
         [
@@ -4790,7 +4897,10 @@
           x: 11.6,
           z: 8.4,
           rot: -Math.PI / 2,
-          front: [["gallery", [21, 2], "1 ~ 7 전시실"]],
+          front: [
+            ["gallery", [21, 2], "1 ~ 7 전시실"],
+            ["photo", [26, 6]],
+          ],
           back: [
             ["plaza", [6, 7.5]],
             ["chapel", [0, 0]],
@@ -4847,6 +4957,7 @@
         { x: 0, z: -7.6, dir: [0, 1], to: [["plaza", [0, 7]]] },
         { x: 16.2, z: 5.1, dir: [1, -0.15], to: [["gallery", [21, 4.4]]] },
         { x: 18.8, z: 4.6, dir: [-1, 0.15], to: [["plaza", [8, 7]]] },
+        { x: 23.8, z: 4.4, dir: [1, 0], to: [["photo", [33, 12]]] },
         { x: -12.8, z: 6.9, dir: [-1, -0.1], to: [["bell", [-20, 6.8]]] },
         { x: -16.8, z: 6.7, dir: [1, 0.05], to: [["plaza", [-8, 7.5]]] },
         { x: 5.6, z: 30.25, dir: [1, 0.05], to: [["cafe", [12.6, 30.6]]] },
@@ -5136,6 +5247,481 @@
         buildMapBoard(MAP_BOARD);
       }
 
+      /* ===== 포토존 ===== */
+      /* 그해, 우리는(갤러리) 앞마당에 있는 포토존입니다. 사진 배경벽 앞 레드카펫에 서서 아래 '사진 찍기'를 누르면
+         3초 뒤에 삼각대 카메라로 찍습니다. 카메라 옆 화면에는 카메라에 보이는 모습이 그대로 나옵니다.
+         x: 가운데, bz: 배경벽, z: 서는 자리 가운데, cz: 카메라 위치 */
+      const PZ = { x: 33, bz: 8.6, z: 11.9, cz: 19.4 };
+      const inPhotoZone = (x, z) => x > 23.5 && x < 42.5 && z > 5 && z < 24.5;
+      const onStage = (x, z) => Math.abs(x - PZ.x) < 5.3 && z > PZ.bz + 0.3 && z < PZ.bz + 7.4;
+      const photoCam = new THREE.PerspectiveCamera(34, 16 / 9, 0.1, 400);
+      const PREVIEW = new THREE.WebGLRenderTarget(isTouch ? 384 : 512, isTouch ? 216 : 288);
+      let photoTex = null,
+        screenFace = null,
+        screenOv = null,
+        tally = null;
+      const shot = { cd: 0, local: false, n: 0, flashAt: -9, raw: null, tags: [], blob: null, frame: 0 };
+      function drawPhotoBackdrop(g, w, h) {
+        const gr = g.createRadialGradient(w / 2, h * 0.36, 30, w / 2, h * 0.42, w * 0.6);
+        gr.addColorStop(0, "#fffaf0");
+        gr.addColorStop(1, "#ecdcbd");
+        g.fillStyle = gr;
+        g.fillRect(0, 0, w, h);
+        const R = mulberry(31);
+        for (let i = 0; i < 150; i++) {
+          const x = R() * w,
+            y = R() * h * 0.82;
+          if (Math.abs(x - w / 2) < w * 0.33 && y > h * 0.14 && y < h * 0.58) continue;
+          g.globalAlpha = 0.25 + R() * 0.35;
+          g.fillStyle = SEC_COLORS[(R() * 7) | 0];
+          g.beginPath();
+          g.arc(x, y, 3 + R() * 6, 0, 7);
+          g.fill();
+        }
+        g.globalAlpha = 1;
+        g.strokeStyle = "rgba(190,148,70,.8)";
+        g.lineWidth = 7;
+        g.beginPath();
+        g.arc(w / 2, h * 1.02, h * 0.92, Math.PI * 1.07, Math.PI * 1.93);
+        g.stroke();
+        g.lineWidth = 2.5;
+        g.beginPath();
+        g.arc(w / 2, h * 1.02, h * 0.86, Math.PI * 1.08, Math.PI * 1.92);
+        g.stroke();
+        g.textAlign = "center";
+        g.textBaseline = "alphabetic";
+        g.fillStyle = "#9a7440";
+        g.font = '700 32px "Gowun Dodum",sans-serif';
+        g.fillText("P H O T O   Z O N E", w / 2, h * 0.16);
+        g.fillStyle = "#3d2a1c";
+        g.font = '700 116px "Gowun Batang",serif';
+        g.fillText(fitText(g, CFG.title, w * 0.78), w / 2, h * 0.37);
+        g.fillStyle = "#6b5236";
+        g.font = '400 44px "Gowun Dodum",sans-serif';
+        g.fillText(fitText(g, CFG.church, w * 0.7), w / 2, h * 0.47);
+        const bw = w / 7;
+        SEC_COLORS.forEach((c, i) => {
+          g.fillStyle = c;
+          g.fillRect(i * bw, h * 0.93, bw + 1, h * 0.07);
+        });
+        g.fillStyle = "rgba(255,255,255,.55)";
+        g.fillRect(0, h * 0.925, w, 3);
+      }
+      function drawPhotoBack(g, w, h) {
+        g.fillStyle = "#3d2a1c";
+        g.fillRect(0, 0, w, h);
+        g.strokeStyle = "#d8b56a";
+        g.lineWidth = 6;
+        g.strokeRect(16, 16, w - 32, h - 32);
+        g.textAlign = "center";
+        g.fillStyle = "#fff6e2";
+        g.font = '700 96px "Gowun Batang",serif';
+        g.fillText("포토존", w / 2, h * 0.5);
+        g.fillStyle = "#e9dcc0";
+        g.font = '400 36px "Gowun Dodum",sans-serif';
+        g.fillText("앞쪽 레드카펫에서 함께 사진을 찍어요", w / 2, h * 0.68);
+      }
+      function drawRug(g, w, h) {
+        g.fillStyle = "#9b2f2f";
+        g.fillRect(0, 0, w, h);
+        g.strokeStyle = "#d8b56a";
+        g.lineWidth = 8;
+        g.strokeRect(14, 14, w - 28, h - 28);
+        g.lineWidth = 2;
+        g.strokeRect(26, 26, w - 52, h - 52);
+      }
+      function drawScreenOv(g, w, h) {
+        g.clearRect(0, 0, w, h);
+        const now = performance.now();
+        if (shot.cd) {
+          const left = Math.max(1, 3 - Math.floor((now - shot.cd) / 1000));
+          g.fillStyle = "rgba(0,0,0,.25)";
+          g.beginPath();
+          g.arc(w / 2, h / 2, 86, 0, 7);
+          g.fill();
+          g.fillStyle = "#fff";
+          g.textAlign = "center";
+          g.textBaseline = "middle";
+          g.font = '700 130px "Gowun Batang",serif';
+          g.fillText(String(left), w / 2, h / 2 + 6);
+        } else {
+          g.fillStyle = "#e5483c";
+          g.beginPath();
+          g.arc(28, 26, 8, 0, 7);
+          g.fill();
+          g.fillStyle = "#fff";
+          g.textAlign = "left";
+          g.textBaseline = "middle";
+          g.font = '700 20px "Gowun Dodum",sans-serif';
+          g.fillText("LIVE", 44, 27);
+          const gr = g.createLinearGradient(0, h - 64, 0, h);
+          gr.addColorStop(0, "rgba(0,0,0,0)");
+          gr.addColorStop(1, "rgba(0,0,0,.6)");
+          g.fillStyle = gr;
+          g.fillRect(0, h - 64, w, 64);
+          g.fillStyle = "#fff";
+          g.textAlign = "center";
+          g.font = '700 23px "Gowun Dodum",sans-serif';
+          g.fillText("아래 ‘사진 찍기’를 누르면 3초 뒤에 찍어요", w / 2, h - 24);
+        }
+        const fl = (now - shot.flashAt) / 500;
+        if (fl >= 0 && fl < 1) {
+          g.fillStyle = `rgba(255,255,255,${(1 - fl) * 0.95})`;
+          g.fillRect(0, 0, w, h);
+        }
+      }
+      function buildPhotoZone() {
+        /* 바닥 */
+        const pave = new THREE.Mesh(new THREE.PlaneGeometry(16, 16.6).rotateX(-Math.PI / 2), M.pave);
+        pave.position.set(PZ.x, 0.03, 13.9);
+        pave.receiveShadow = true;
+        scene.add(pave);
+        const rug = new THREE.Mesh(
+          new THREE.BoxGeometry(8.4, 0.05, 4.2),
+          new THREE.MeshStandardMaterial({ map: cTex(512, 304, drawRug), roughness: 0.95 }),
+        );
+        rug.position.set(PZ.x, 0.05, PZ.bz + 2.95);
+        rug.receiveShadow = true;
+        scene.add(rug);
+        /* 배경벽 */
+        const W = 9.6,
+          H = 4,
+          y0 = 0.18;
+        const wall = box(W, H, 0.24, M.woodD, PZ.x, y0 + H / 2, PZ.bz);
+        OCC.push(wall);
+        rect(PZ.x - W / 2 - 0.4, PZ.x + W / 2 + 0.4, PZ.bz - 0.25, PZ.bz + 0.25);
+        photoTex = cTex(1536, 640, drawPhotoBackdrop);
+        const front = add(
+          new THREE.Mesh(
+            new THREE.PlaneGeometry(W, H),
+            new THREE.MeshStandardMaterial({ map: photoTex, roughness: 0.9 }),
+          ),
+          scene,
+          false,
+          true,
+        );
+        front.position.set(PZ.x, y0 + H / 2, PZ.bz + 0.125);
+        const back = add(
+          new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.9), signMat(cTex(960, 400, drawPhotoBack))),
+          scene,
+          false,
+          true,
+        );
+        back.position.set(PZ.x, 2.6, PZ.bz - 0.125);
+        back.rotation.y = Math.PI;
+        for (const s of [-1, 1]) {
+          OCC.push(box(0.5, H + 0.5, 0.5, M.stone, PZ.x + s * (W / 2 + 0.2), (H + 0.5) / 2, PZ.bz));
+          box(0.7, 0.18, 0.7, M.stone, PZ.x + s * (W / 2 + 0.2), H + 0.5, PZ.bz);
+        }
+        box(W + 1.1, 0.22, 0.46, M.roof, PZ.x, y0 + H + 0.16, PZ.bz);
+        /* 삼각대 카메라 */
+        const rig = new THREE.Group();
+        rig.position.set(PZ.x, 0, PZ.cz);
+        scene.add(rig);
+        for (let i = 0; i < 3; i++) {
+          const a = (i / 3) * Math.PI * 2 + 0.5,
+            leg = add(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 1.36, 6), M.iron), rig);
+          leg.position.set(Math.sin(a) * 0.25, 0.65, Math.cos(a) * 0.25);
+          leg.rotation.set(Math.cos(a) * 0.36, 0, -Math.sin(a) * 0.36);
+        }
+        box(0.16, 0.12, 0.16, M.iron, 0, 1.3, 0, rig);
+        const body = box(0.62, 0.42, 0.36, M.iron, 0, 1.55, 0, rig);
+        box(0.22, 0.12, 0.2, M.iron, -0.12, 1.81, 0.02, rig);
+        const lens = add(
+          new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.34, 18).rotateX(Math.PI / 2), M.woodD),
+          rig,
+        );
+        lens.position.set(0.05, 1.55, -0.32);
+        const glass = add(
+          new THREE.Mesh(
+            new THREE.CircleGeometry(0.12, 18),
+            new THREE.MeshStandardMaterial({ color: 0x1a2a44, roughness: 0.1, metalness: 0.6 }),
+          ),
+          rig,
+          false,
+          false,
+        );
+        glass.position.set(0.05, 1.55, -0.495);
+        glass.rotation.y = Math.PI;
+        tally = add(
+          new THREE.Mesh(
+            new THREE.SphereGeometry(0.035, 10, 8),
+            new THREE.MeshStandardMaterial({ color: 0x551111, emissive: 0xff2a1a, emissiveIntensity: 0 }),
+          ),
+          rig,
+          false,
+          false,
+        );
+        tally.position.set(0.24, 1.71, -0.19);
+        circ(PZ.x, PZ.cz, 0.55);
+        photoCam.position.set(PZ.x + 0.05, 1.55, PZ.cz - 0.55);
+        photoCam.lookAt(PZ.x, 1.1, PZ.bz + 2.2);
+        photoCam.updateMatrixWorld();
+        /* 카메라 옆 화면: 카메라에 보이는 모습이 그대로 나옵니다. */
+        const sx = PZ.x + 3.3,
+          sz = PZ.cz - 0.4,
+          scr = new THREE.Group();
+        scr.position.set(sx, 0, sz);
+        scr.rotation.y = Math.atan2(PZ.x - sx, PZ.z - sz);
+        scene.add(scr);
+        const sw = 2.9,
+          sh = (sw * 9) / 16,
+          sy = 2.05;
+        const bez = box(sw + 0.16, sh + 0.16, 0.12, M.iron, 0, sy, -0.04, scr);
+        OCC.push(bez);
+        for (const s of [-1, 1]) {
+          box(0.1, sy - sh / 2, 0.1, M.iron, s * (sw / 2 - 0.3), (sy - sh / 2) / 2, -0.06, scr);
+          box(0.16, 0.06, 0.7, M.iron, s * (sw / 2 - 0.3), 0.03, -0.06, scr);
+        }
+        screenFace = add(
+          new THREE.Mesh(
+            new THREE.PlaneGeometry(sw, sh),
+            new THREE.MeshBasicMaterial({ map: PREVIEW.texture }),
+          ),
+          scr,
+          false,
+          false,
+        );
+        screenFace.position.set(0, sy, 0.025);
+        screenOv = cTex(512, 288, drawScreenOv);
+        const ov = add(
+          new THREE.Mesh(
+            new THREE.PlaneGeometry(sw, sh),
+            new THREE.MeshBasicMaterial({ map: screenOv, transparent: true, depthWrite: false }),
+          ),
+          scr,
+          false,
+          false,
+        );
+        ov.position.set(0, sy, 0.035);
+        const c = Math.cos(scr.rotation.y),
+          s = Math.sin(scr.rotation.y);
+        for (const k of [-1, 1]) circ(sx + k * (sw / 2 - 0.3) * c, sz - k * (sw / 2 - 0.3) * s, 0.3);
+        addIt({
+          k: "photo",
+          x: PZ.x,
+          z: PZ.z + 1.6,
+          r: 7.6,
+          label: () => (shot.cd ? "찍는 중…" : "사진 찍기"),
+          act: startPhoto,
+          meshes: [body, lens, screenFace, ov],
+        });
+      }
+      /* 무대에 서 있으면 카메라를 보게 돌리고, 내 시점도 카메라 쪽(화면이 보이는 쪽)으로 돌립니다. */
+      function faceCam() {
+        if (!onStage(me.x, me.z) || me.seat) return false;
+        me.path = [];
+        me.pending = null;
+        me.rot = Math.atan2(PZ.x - me.x, PZ.cz - me.z);
+        /* 세로 화면에서는 카메라 옆 화면 쪽을, 넓은 화면에서는 카메라와 화면 사이를 보게 합니다. */
+        const tx = PZ.x + (VW < VH ? 3.3 : 1.9);
+        camS.yaw = Math.atan2(tx - me.x, PZ.cz - 0.4 - me.z) + Math.PI;
+        camS.pitch = 0.16;
+        sendP(true);
+        return true;
+      }
+      function startPhoto() {
+        if (shot.cd) return;
+        const on = faceCam();
+        shot.cd = performance.now();
+        shot.local = true;
+        shot.n = 0;
+        markEv("c");
+        toast(on ? "3초 뒤에 찍어요 · 카메라를 봐 주세요" : "3초 뒤에 찍어요 · 레드카펫에 서면 함께 찍혀요");
+      }
+      function photoCue(name) {
+        if (Math.hypot(me.x - PZ.x, me.z - (PZ.bz + PZ.cz) / 2) > 16) return;
+        if (!shot.cd) {
+          shot.cd = performance.now();
+          shot.local = false;
+          shot.n = 0;
+        }
+        toast(
+          faceCam()
+            ? `${name} 님이 사진을 찍어요 · 카메라를 봐 주세요`
+            : `${name} 님이 포토존에서 사진을 찍어요`,
+        );
+      }
+      function beep(f) {
+        if (AU.on && AU.c) tone(f, 0.08, 0.25, "sine");
+      }
+      function sfxShutter() {
+        if (AU.on && AU.c) {
+          noiseBurst(0.08, 3200, 0.8, 0.25);
+          noiseBurst(0.12, 1800, 0.9, 0.18);
+        }
+      }
+      /* 매 프레임: 카운트다운, 찍기, 카메라 화면 그리기 */
+      function updatePhoto(now) {
+        if (!screenFace) return;
+        if (shot.cd) {
+          const e = now - shot.cd,
+            n = Math.min(3, Math.floor(e / 1000) + 1);
+          if (n !== shot.n && e < 3000) {
+            shot.n = n;
+            if (shot.local) {
+              const c = $("count");
+              c.textContent = String(4 - n);
+              c.classList.remove("on");
+              void c.offsetWidth;
+              c.classList.add("on");
+            }
+            beep(n === 3 ? 1046 : 784);
+            screenOv.userData.redraw(drawScreenOv);
+          }
+          tally.material.emissiveIntensity = Math.floor(e / 250) % 2 ? 0 : 3;
+          if (e >= 3000) {
+            shot.cd = 0;
+            shot.flashAt = now;
+            tally.material.emissiveIntensity = 0;
+            sfxShutter();
+            if (shot.local) {
+              $("count").classList.remove("on");
+              const f = $("flash");
+              f.classList.remove("on");
+              void f.offsetWidth;
+              f.classList.add("on");
+              takeShot();
+            }
+          }
+        }
+        if (shot.flashAt > 0 && now - shot.flashAt < 700) screenOv.userData.redraw(drawScreenOv);
+        /* 가까이 있을 때만 화면을 그립니다. (휴대폰은 두 번에 한 번) */
+        if (document.hidden || Math.hypot(me.x - PZ.x, me.z - 14) > 30) return;
+        if (isTouch && shot.frame++ % 2) return;
+        const au = renderer.shadowMap.autoUpdate;
+        renderer.shadowMap.autoUpdate = false;
+        screenFace.visible = false;
+        renderer.setRenderTarget(PREVIEW);
+        renderer.render(scene, photoCam);
+        renderer.setRenderTarget(null);
+        screenFace.visible = true;
+        renderer.shadowMap.autoUpdate = au;
+      }
+      /* 고화질로 한 장 찍습니다. 화면 캔버스를 잠깐 사진 크기로 바꿔 그리고 바로 되돌립니다. */
+      function takeShot() {
+        const W = isTouch ? 1600 : 1920,
+          H = Math.round((W * 9) / 16),
+          pr = renderer.getPixelRatio();
+        photoCam.aspect = W / H;
+        photoCam.updateProjectionMatrix();
+        screenFace.visible = false;
+        renderer.setPixelRatio(1);
+        renderer.setSize(W, H, false);
+        renderer.setRenderTarget(null);
+        renderer.render(scene, photoCam);
+        const raw = document.createElement("canvas");
+        raw.width = W;
+        raw.height = H;
+        raw.getContext("2d").drawImage(canvas, 0, 0, W, H);
+        renderer.setPixelRatio(pr);
+        resize();
+        screenFace.visible = true;
+        /* 이름표 자리 */
+        const tags = [],
+          v3 = new THREE.Vector3(),
+          addTag = (name, x, y, z) => {
+            v3.set(x, y, z).project(photoCam);
+            if (v3.z > 1 || Math.abs(v3.x) > 0.98 || v3.y > 0.98 || v3.y < -1.2) return;
+            tags.push({ name, x: ((v3.x + 1) / 2) * W, y: ((1 - v3.y) / 2) * H });
+          };
+        if (onStage(me.x, me.z)) addTag(myName, me.x, me.y + meL.h * 0.86, me.z);
+        for (const [, v] of peerVis) if (onStage(v.x, v.z)) addTag(v.n || "", v.x, v.y + v.L.h * 0.86, v.z);
+        shot.raw = raw;
+        shot.tags = tags;
+        composeShot();
+        openOv("shotOv");
+      }
+      function composeShot() {
+        const raw = shot.raw,
+          W = raw.width,
+          H = raw.height,
+          band = Math.round(W * 0.05),
+          c = $("shotC") || document.createElement("canvas");
+        c.id = "shotC";
+        c.width = W;
+        c.height = H + band;
+        const g = c.getContext("2d");
+        g.drawImage(raw, 0, 0);
+        if ($("shotNames").checked) {
+          g.textAlign = "center";
+          g.textBaseline = "middle";
+          const fs = Math.round(W * 0.0125);
+          g.font = `700 ${fs}px "Gowun Dodum",sans-serif`;
+          for (const t of shot.tags) {
+            if (!t.name) continue;
+            const tw = g.measureText(t.name).width + fs * 1.2,
+              th = fs * 1.7;
+            g.fillStyle = "rgba(30,26,40,.62)";
+            roundRect(g, t.x - tw / 2, t.y - th / 2, tw, th, th / 2);
+            g.fill();
+            g.fillStyle = "#fff";
+            g.fillText(t.name, t.x, t.y + 1);
+          }
+        }
+        g.fillStyle = "#fffaf0";
+        g.fillRect(0, H, W, band);
+        g.fillStyle = SEC_COLORS[3];
+        g.fillRect(0, H, W, 4);
+        const d = new Date(),
+          ds = `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}.`;
+        g.textBaseline = "middle";
+        g.fillStyle = "#3d2a1c";
+        g.textAlign = "left";
+        g.font = `700 ${Math.round(band * 0.4)}px "Gowun Batang",serif`;
+        g.fillText(`${CFG.title} · 포토존`, band * 0.5, H + band / 2 + 2);
+        g.textAlign = "right";
+        g.fillStyle = "#6b5236";
+        g.font = `400 ${Math.round(band * 0.32)}px "Gowun Dodum",sans-serif`;
+        g.fillText(`${CFG.church} · ${ds}`, W - band * 0.5, H + band / 2 + 2);
+        $("shotImg").src = c.toDataURL("image/jpeg", 0.9);
+        shot.c = c;
+        shot.blob = null;
+        c.toBlob(
+          (b) => {
+            shot.blob = b;
+            const f = shotFile();
+            $("shotShare").hidden = !(f && navigator.canShare && navigator.canShare({ files: [f] }));
+          },
+          "image/jpeg",
+          0.92,
+        );
+      }
+      function shotName() {
+        const d = new Date(),
+          p = (n) => String(n).padStart(2, "0"),
+          t = (CFG.title || "사진").replace(/[\\/:*?"<>|]/g, "").trim();
+        return `${t}-포토존-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.jpg`;
+      }
+      function shotFile() {
+        try {
+          return shot.blob ? new File([shot.blob], shotName(), { type: "image/jpeg" }) : null;
+        } catch (e) {
+          return null;
+        }
+      }
+      function saveShot() {
+        const go = (b) => {
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(b);
+          a.download = shotName();
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+          toast("사진을 저장했어요");
+        };
+        if (shot.blob) go(shot.blob);
+        else if (shot.c) shot.c.toBlob((b) => b && go(b), "image/jpeg", 0.92);
+      }
+      async function shareShot() {
+        const f = shotFile();
+        if (!f) return;
+        try {
+          await navigator.share({ files: [f], title: `${CFG.title} 포토존` });
+        } catch (e) {}
+      }
+
       /* ===== 나무 · 풀 ===== */
       const TREES = [];
       function freeSpot(x, z, m) {
@@ -5161,8 +5747,10 @@
             x = Math.cos(a) * r,
             z = Math.sin(a) * r;
           if (!freeSpot(x, z, 0)) continue;
-          TREES.push({ x, z, s: 0.8 + R() * 0.6, pine: R() < 0.3, c: R(), inner });
+          const t = { x, z, s: 0.8 + R() * 0.6, pine: R() < 0.3, c: R(), inner };
           n++;
+          if (inPhotoZone(x, z)) continue; /* 포토존 자리는 비워 둡니다 (다른 나무 자리는 그대로) */
+          TREES.push(t);
         }
         const trunks = new THREE.InstancedMesh(
             new THREE.CylinderGeometry(0.16, 0.24, 1, 7),
@@ -5255,8 +5843,9 @@
           const s = 0.28 + R() * 0.3;
           q.setFromEuler(new THREE.Euler(R(), R() * 6, 0));
           mm.compose(v.set(x, s * 0.5, z), q, sc.set(s * 1.3, s, s * 1.2));
-          bu.setMatrixAt(k, mm);
           cc.setHSL(0.2 + R() * 0.08, 0.35, 0.3 + R() * 0.1);
+          if (inPhotoZone(x, z)) continue;
+          bu.setMatrixAt(k, mm);
           bu.setColorAt(k++, cc);
         }
         bu.count = k;
@@ -6594,6 +7183,7 @@
                 v.greet = now;
                 emit("heart", v.x, v.y + 1.3, v.z, 4, 0.3);
               } else if (o.ev === "l") emit("spark", -18, 1.3, -12.6, 8, 0.5);
+              else if (o.ev === "c") photoCue(o.n || v.n || "누군가");
             }
             if (o.n !== v.n) {
               v.n = o.n;
@@ -7276,6 +7866,9 @@
         rr(MUS.x0, MUS.z0, MUS.x1, MUS.z1, "#e9e3d6");
         rr(MUS.x0, MUS.zc0, MUS.x1, MUS.zc1, "#c9bfae");
         rr(14, -17, 28, 1, "#d8d0c0");
+        rr(25, 5.6, 41, 22.2, "#e3d6bc");
+        rr(28.4, 8.4, 37.6, 8.8, "#8a6a3a");
+        rr(28.8, 9.4, 37.2, 13.7, "#b04545");
         g.textAlign = "center";
         g.textBaseline = "alphabetic";
         HALLS.forEach((h) => {
@@ -7378,6 +7971,13 @@
         openOv("mOv");
       }
       $("bMap").onclick = openMap;
+      $("shotSave").onclick = saveShot;
+      $("shotShare").onclick = shareShot;
+      $("shotNames").onchange = () => shot.raw && composeShot();
+      $("shotAgain").onclick = () => {
+        closeOv($("shotOv"));
+        startPhoto();
+      };
 
       /* ===== 기도의 벽 ===== */
       const ago = (t) => {
@@ -7745,6 +8345,7 @@
         $("hSub").textContent = CFG.sub;
         document.title = CFG.title + " · 온라인 예배당";
         if (gateSignTex) gateSignTex.userData.redraw(drawGate);
+        if (photoTex) photoTex.userData.redraw(drawPhotoBackdrop);
         refreshSigns();
         if (window.__chapelReady) renderPlaces();
       }
@@ -8370,6 +8971,7 @@
         garden: [-19, -13, 7.5],
         cafe: [15, 29.5, 5.5],
         pond: [-15, 30, 7],
+        photo: [33, 13.5, 7],
       };
       function areaAt(x, z) {
         const zb = zoneAt(x, z);
@@ -8479,6 +9081,7 @@
           updateHalls();
         }
         updParts(dt);
+        updatePhoto(now);
         renderer.render(scene, camera);
         frames++;
         fpsT += dt;
@@ -8527,6 +9130,7 @@
         await nextFrame();
         buildTrees();
         buildGuides();
+        buildPhotoZone();
         progress(0.74, "전시실에 걸 사진을 고르는 중이에요");
         await nextFrame();
         bases();
