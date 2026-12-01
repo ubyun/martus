@@ -1026,6 +1026,69 @@
         font-size: 13px;
         margin: 6px 0 0;
       }
+      .side .wel {
+        margin: 2px 0 14px;
+        font-size: 14px;
+        line-height: 1.6;
+        color: var(--mute);
+      }
+      .enterBar {
+        padding: 12px 18px max(14px, env(safe-area-inset-bottom));
+        border-top: 1px solid rgba(127, 127, 127, 0.18);
+        background: var(--card);
+      }
+      .enterBar .btn {
+        width: 100%;
+        font-size: 17px;
+        padding: 13px 16px;
+      }
+      .enterBar .err {
+        color: #d0453a;
+        font-size: 13px;
+        margin: 0 0 8px;
+      }
+      .welHead {
+        display: none;
+        position: fixed;
+        z-index: 4;
+        left: max(28px, env(safe-area-inset-left));
+        top: calc(max(20px, env(safe-area-inset-top)) + 8px);
+        color: #fff;
+        text-shadow: 0 2px 14px rgba(0, 0, 0, 0.45);
+        pointer-events: none;
+      }
+      .welHead b {
+        display: block;
+        font:
+          700 30px "Gowun Batang",
+          serif;
+      }
+      .welHead span {
+        display: block;
+        margin-top: 4px;
+        font-size: 15px;
+        opacity: 0.92;
+      }
+      body.welcome .welHead {
+        display: block;
+      }
+      body.welcome .ui,
+      body.welcome .bottom,
+      body.welcome .joy,
+      body.welcome .chat,
+      body.welcome .hint,
+      body.welcome .place {
+        display: none !important;
+      }
+      body.welcome .side {
+        top: max(12px, env(safe-area-inset-top));
+      }
+      body.welcome .tag.me {
+        display: none;
+      }
+      #prH {
+        white-space: pre-line;
+      }
       .nickrow {
         display: flex;
         gap: 8px;
@@ -1310,6 +1373,20 @@
           height: 54vh;
           box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.25);
         }
+        body.welcome .side {
+          top: auto;
+          height: 58vh;
+        }
+        .welHead {
+          left: 50%;
+          transform: translateX(-50%);
+          text-align: center;
+          width: max-content;
+          max-width: 92vw;
+        }
+        .welHead b {
+          font-size: 24px;
+        }
       }
       @media (max-width: 640px) {
         .lbl {
@@ -1551,6 +1628,7 @@
           <h2 id="prH">내 양 꾸미기</h2>
           <button class="btn primary" id="prClose" type="button">완료</button>
         </div>
+        <p class="wel" id="prWel" hidden></p>
         <label for="nick">닉네임</label>
         <div class="nickrow">
           <input id="nick" maxlength="12" autocomplete="off" />
@@ -1567,6 +1645,14 @@
         <div class="sw" id="sws"></div>
         <div class="row"><button class="btn" id="lookRnd" type="button">아무 양이나 랜덤으로</button></div>
       </div>
+      <div class="enterBar" id="prEnterBar" hidden>
+        <p class="err" id="nickErr" role="alert" hidden>닉네임을 정해 주세요. ‘랜덤’ 버튼으로 골라도 돼요.</p>
+        <button class="btn primary" id="prEnter" type="button">이 모습으로 들어가기</button>
+      </div>
+    </div>
+    <div class="welHead" id="welHead" aria-hidden="true">
+      <b id="welT">MARTUS 사진전</b>
+      <span id="welC">송천동 사랑의교회</span>
     </div>
     <div class="fade" id="fade"></div>
 
@@ -1917,15 +2003,15 @@
       const COLS = ["#e07a8b", "#5b8def", "#f0b44c", "#5fbf9f", "#a78bfa", "#f28c5b", "#4fb3d4", "#c9a25e"];
       const roll = () =>
         ADJ[(Math.random() * ADJ.length) | 0] + " " + NOUN[(Math.random() * NOUN.length) | 0];
-      let myName = store.get("chapel.name") || roll();
       const cleanText = (t, n) =>
         String(t || "")
           .replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g, "")
           .replace(/\s+/g, " ")
           .trim()
           .slice(0, n);
-      myName = cleanText(myName, 12) || roll();
-      store.set("chapel.name", myName);
+      /* 저장된 닉네임이 있으면 그 이름으로, 없으면 추천 이름만 만들어 두고 입장 화면에서 직접 정합니다. */
+      const savedName = cleanText(store.get("chapel.name"), 12);
+      let myName = savedName || roll();
       const CFG = {
         church: "송천동 사랑의교회",
         title: "MARTUS 사진전",
@@ -6055,7 +6141,6 @@
               s: clamp(+l.s || 1, 0.85, 1.12),
             }
           : null;
-      let firstVisit = false;
       let myLook = (() => {
         try {
           return okLook(JSON.parse(store.get("chapel.look")));
@@ -6063,10 +6148,7 @@
           return null;
         }
       })();
-      if (!myLook) {
-        myLook = randLook();
-        firstVisit = true;
-      }
+      if (!myLook) myLook = randLook();
       store.set("chapel.look", JSON.stringify(myLook));
       const lookKey = (l) => `${l.b},${l.a},${l.c},${l.s}`;
       function makeSheep(lk) {
@@ -7072,7 +7154,7 @@
         NOTES = [],
         DBW = [];
       function sendP(force, now = performance.now()) {
-        if (!room) return;
+        if (!room || !entered) return;
         const st = me.seat ? "s" : me.moving ? "w" : "i";
         const data = {
             x: +me.x.toFixed(2),
@@ -8341,6 +8423,8 @@
       /* ===== 공유 기능 (claude.ai에서 열었을 때) ===== */
       function applyCfg() {
         $("hTitle").textContent = CFG.title;
+        $("welT").textContent = CFG.title;
+        $("welC").textContent = CFG.church;
         $("hChurch").textContent = CFG.church;
         $("hSub").textContent = CFG.sub;
         document.title = CFG.title + " · 온라인 예배당";
@@ -8869,7 +8953,8 @@
         renderPeople();
         return true;
       }
-      function openProf() {
+      let entered = false;
+      function openProf(welcome = false) {
         if (profOpen) return;
         profOpen = true;
         camSave = { yaw: camS.yaw, pitch: camS.pitch, dist: camS.dist };
@@ -8878,14 +8963,47 @@
         me.path = [];
         me.pending = null;
         keys.clear();
-        $("nick").value = myName;
+        const fresh = welcome && !savedName;
+        $("nick").value = fresh ? "" : myName;
+        $("nick").placeholder = fresh ? `예: ${myName}` : "";
+        $("prH").textContent = !welcome
+          ? "내 양 꾸미기"
+          : fresh
+            ? "어서 오세요!\n내 양을 만들어 주세요"
+            : `다시 오셨네요,\n${myName} 님!`;
+        $("prWel").hidden = !welcome;
+        $("prWel").textContent = fresh
+          ? "들어가기 전에 이 마을에서 쓸 닉네임과 양 모습을 골라 주세요. 들어간 뒤에도 왼쪽 위 ‘내 양’에서 언제든 바꿀 수 있어요."
+          : "오늘도 이 모습으로 들어갈까요? 바꾸고 싶으면 아래에서 골라 주세요.";
+        $("prClose").hidden = welcome;
+        $("prEnterBar").hidden = !welcome;
+        $("nickErr").hidden = true;
         renderProf();
         $("prof").hidden = false;
         $("bMe").setAttribute("aria-pressed", "true");
-        setTimeout(() => $("prClose").focus(), 40);
+        setTimeout(() => (welcome ? (isTouch ? $("prEnter") : $("nick")) : $("prClose")).focus(), 40);
+      }
+      /* 입장: 닉네임을 정하고 들어가면, 그때부터 다른 사람에게 내 양이 보입니다. */
+      function enterVillage(name) {
+        if (entered) return;
+        if (name) $("nick").value = name;
+        const v = cleanText($("nick").value, 12);
+        if (!v) {
+          $("nickErr").hidden = false;
+          $("nick").focus();
+          return;
+        }
+        setName(v);
+        store.set("chapel.look", JSON.stringify(myLook));
+        entered = true;
+        document.body.classList.remove("welcome");
+        closeProf();
+        sendP(true);
+        setTimeout(hideHint, 9000);
+        toast(`환영해요, ${myName} 님!`);
       }
       function closeProf() {
-        if (!profOpen) return;
+        if (!profOpen || !entered) return;
         if (!setName($("nick").value)) $("nick").value = myName;
         profOpen = false;
         $("prof").hidden = true;
@@ -8900,12 +9018,14 @@
       $("bMe").onclick = () => (profOpen ? closeProf() : openProf());
       $("prClose").onclick = closeProf;
       $("nick").addEventListener("input", () => {
+        if ($("nick").value.trim()) $("nickErr").hidden = true;
         clearTimeout(nickT);
         nickT = setTimeout(() => setName($("nick").value), 450);
       });
       $("nick").addEventListener("keydown", (e) => {
         if (e.key === "Enter") {
           e.preventDefault();
+          if (!entered) return enterVillage();
           setName($("nick").value);
           $("nick").blur();
         }
@@ -8918,7 +9038,9 @@
         const n = roll();
         $("nick").value = n;
         setName(n);
+        $("nickErr").hidden = true;
       };
+      $("prEnter").onclick = () => enterVillage();
       $("lookRnd").onclick = () => setLook(randLook());
       $("breeds").onclick = (e) => {
         const b = e.target.closest("[data-b]");
@@ -9174,6 +9296,7 @@
             },
             openProf,
             closeProf,
+            enter: enterVillage,
             openChat,
             sendChat,
             setLook,
@@ -9197,14 +9320,13 @@
         progress(1);
         window.__chapelReady = true;
         requestAnimationFrame(loop);
+        document.body.classList.add("welcome");
+        openProf(true);
         setTimeout(() => $("loading").classList.add("done"), 250);
         setTimeout(() => {
           $("loading").hidden = true;
         }, 1000);
-        setTimeout(hideHint, 9000);
         addChat("", "대화는 저장되지 않아요. 서로를 배려하는 말로 이야기해 주세요.", 0, false, true);
-        if (firstVisit)
-          setTimeout(() => toast("왼쪽 위 ‘내 양’에서 닉네임과 양 모습을 바꿀 수 있어요"), 3500);
       }
       boot().catch((e) => {
         const el = $("lErr");
