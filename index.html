@@ -6177,12 +6177,6 @@
         g.fillStyle = "#6b5236";
         g.font = `400 ${Math.round(band * 0.32)}px "Gowun Dodum",sans-serif`;
         g.fillText(`${CFG.church} · ${ds}`, W - band * 0.5, H + band / 2 + 2);
-        if (yearEnd()) {
-          g.textAlign = "center";
-          g.fillStyle = "#9b2430";
-          g.font = `700 ${Math.round(band * 0.34)}px "Gowun Batang",serif`;
-          g.fillText("기쁜 성탄, 복된 새해", W / 2, H + band / 2 + 2);
-        }
         $("shotImg").src = c.toDataURL("image/jpeg", 0.9);
         shot.c = c;
         shot.blob = null;
