@@ -2016,6 +2016,7 @@
         church: "송천동 사랑의교회",
         title: "MARTUS 사진전",
         sub: "2026 미디어팀 온라인 사진전",
+        photoTheme: "yearend",
       };
       const PRAY = [
         ["너희는 가만히 있어 내가 하나님 됨을 알지어다", "시편 46:10"],
@@ -5456,6 +5457,412 @@
           g.fillRect(0, 0, w, h);
         }
       }
+      /* ----- 연말 꾸미기 -----
+         config.json 의 "photoTheme" 이 "yearend"(기본)면 성탄 · 새해 장식을, "basic" 이면 원래 포토존을 보여 줍니다. */
+      let XMAS = null,
+        photoBackTex = null;
+      const XM = { lights: [], star: [], snow: null, sv: null, t: 0 };
+      const yearEnd = () => CFG.photoTheme !== "basic";
+      function snowflake(g, x, y, r) {
+        g.beginPath();
+        for (let k = 0; k < 6; k++) {
+          const a = (k / 6) * Math.PI * 2,
+            ex = x + Math.cos(a) * r,
+            ey = y + Math.sin(a) * r;
+          g.moveTo(x, y);
+          g.lineTo(ex, ey);
+          for (const s of [-1, 1]) {
+            const mx = x + Math.cos(a) * r * 0.6,
+              my = y + Math.sin(a) * r * 0.6;
+            g.moveTo(mx, my);
+            g.lineTo(mx + Math.cos(a + s * 0.7) * r * 0.3, my + Math.sin(a + s * 0.7) * r * 0.3);
+          }
+        }
+        g.stroke();
+      }
+      function drawPhotoBackdropYE(g, w, h) {
+        const gr = g.createRadialGradient(w / 2, h * 0.4, 40, w / 2, h * 0.5, w * 0.62);
+        gr.addColorStop(0, "#245a43");
+        gr.addColorStop(1, "#10291f");
+        g.fillStyle = gr;
+        g.fillRect(0, 0, w, h);
+        const R = mulberry(2027);
+        g.lineCap = "round";
+        for (let i = 0; i < 90; i++) {
+          const x = R() * w,
+            y = R() * h * 0.8,
+            inText = Math.abs(x - w / 2) < w * 0.36 && y > h * 0.12 && y < h * 0.56;
+          if (inText) continue;
+          if (R() < 0.45) {
+            g.strokeStyle = `rgba(255,255,255,${0.35 + R() * 0.4})`;
+            g.lineWidth = 2;
+            snowflake(g, x, y, 8 + R() * 14);
+          } else {
+            g.fillStyle = `rgba(240,200,110,${0.4 + R() * 0.5})`;
+            g.beginPath();
+            g.arc(x, y, 2 + R() * 4, 0, 7);
+            g.fill();
+          }
+        }
+        g.textAlign = "center";
+        g.textBaseline = "alphabetic";
+        g.fillStyle = "#e8c470";
+        g.font = '700 40px "Gowun Batang",serif';
+        g.fillText("Merry Christmas & Happy New Year", w / 2, h * 0.2);
+        g.shadowColor = "rgba(0,0,0,.35)";
+        g.shadowBlur = 18;
+        g.fillStyle = "#fff6e2";
+        g.font = '700 112px "Gowun Batang",serif';
+        g.fillText(fitText(g, CFG.title, w * 0.76), w / 2, h * 0.4);
+        g.shadowBlur = 0;
+        g.fillStyle = "#f3e3c0";
+        g.font = '400 42px "Gowun Dodum",sans-serif';
+        g.fillText(fitText(g, `기쁜 성탄, 복된 새해 · ${CFG.church}`, w * 0.74), w / 2, h * 0.505);
+        g.fillStyle = "#9b2430";
+        g.fillRect(0, h * 0.9, w, h * 0.1);
+        g.fillStyle = "#e8c470";
+        g.fillRect(0, h * 0.9, w, 5);
+        g.fillRect(0, h * 0.975, w, 3);
+      }
+      function drawPhotoBackYE(g, w, h) {
+        drawPhotoBack(g, w, h);
+        g.textAlign = "center";
+        g.fillStyle = "#e8c470";
+        g.font = '700 30px "Gowun Batang",serif';
+        g.fillText("Merry Christmas", w / 2, h * 0.24);
+      }
+      function buildYearEnd() {
+        XMAS = new THREE.Group();
+        scene.add(XMAS);
+        const pine = new THREE.MeshStandardMaterial({ color: 0x1f5a3a, roughness: 0.9, flatShading: true }),
+          snowM = new THREE.MeshStandardMaterial({ color: 0xf4f7ff, roughness: 0.95 }),
+          gold = new THREE.MeshStandardMaterial({ color: 0xd8b04a, metalness: 0.6, roughness: 0.35 }),
+          red = new THREE.MeshStandardMaterial({ color: 0xb8262f, roughness: 0.6 }),
+          bark = new THREE.MeshStandardMaterial({ color: 0x5a3b26, roughness: 0.9 }),
+          dark = new THREE.MeshStandardMaterial({ color: 0x1b1b22, roughness: 0.6 }),
+          starM = new THREE.MeshStandardMaterial({
+            color: 0xffd36a,
+            emissive: 0xffc23a,
+            emissiveIntensity: 0.8,
+            metalness: 0.4,
+            roughness: 0.3,
+          });
+        const mk = (geo, mat, x, y, z, cast = true) => {
+          const m = add(new THREE.Mesh(geo, mat), XMAS, cast, true);
+          m.position.set(x, y, z);
+          return m;
+        };
+        const LG = [[], [], [], []],
+          ORN = [],
+          ORC = [0xc0392b, 0xe3b448, 0xd9dde6, 0x2f6fd6, 0x8e2440];
+        /* 트리 2그루 */
+        const tiers = [0, 1, 2, 3].map((i) => ({
+          r: 1.05 * (1 - i * 0.2),
+          h: 1.15 * (1 - i * 0.12),
+          y: 0.32 + i * 0.6,
+        }));
+        const coneR = (y) => {
+          let r = 0;
+          for (const t of tiers) if (y >= t.y && y <= t.y + t.h) r = Math.max(r, t.r * (1 - (y - t.y) / t.h));
+          return r;
+        };
+        const top = tiers[3].y + tiers[3].h;
+        const starShape = new THREE.Shape();
+        for (let k = 0; k < 10; k++) {
+          const a = (k / 10) * Math.PI * 2 + Math.PI / 2,
+            rr = k % 2 ? 0.12 : 0.28;
+          k
+            ? starShape.lineTo(Math.cos(a) * rr, Math.sin(a) * rr)
+            : starShape.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+        }
+        const starGeo = new THREE.ExtrudeGeometry(starShape, { depth: 0.06, bevelEnabled: false }).translate(
+          0,
+          0,
+          -0.03,
+        );
+        const R = mulberry(1225);
+        for (const s of [-1, 1]) {
+          const tx = PZ.x + s * 4.25,
+            tz = PZ.bz + 1.2;
+          mk(new THREE.CylinderGeometry(0.12, 0.15, 0.45, 8), bark, tx, 0.22, tz);
+          for (const t of tiers) mk(new THREE.ConeGeometry(t.r, t.h, 9), pine, tx, t.y + t.h / 2, tz);
+          const st = mk(starGeo, starM, tx, top + 0.22, tz, false);
+          XM.star.push(st);
+          for (let k = 0; k < 64; k++) {
+            const f = k / 64,
+              y = 0.45 + f * (top - 0.6),
+              a = f * Math.PI * 2 * 5.5 + (s > 0 ? 1 : 0),
+              r = coneR(y) + 0.035;
+            LG[k % 4].push([tx + Math.cos(a) * r, y, tz + Math.sin(a) * r, 0.045]);
+          }
+          for (let k = 0; k < 26; k++) {
+            const t = tiers[(R() * 4) | 0],
+              y = t.y + t.h * (0.12 + R() * 0.55),
+              a = R() * Math.PI * 2,
+              r = coneR(y) + 0.06;
+            ORN.push([tx + Math.cos(a) * r, y, tz + Math.sin(a) * r, 0.08 + R() * 0.03, ORC[(R() * 5) | 0]]);
+          }
+          /* 선물 상자 */
+          const gifts = [
+            [0.55, 0.42, 0xb8262f, 0xe8c470, 0.75, 0.55],
+            [0.42, 0.36, 0x1f5a8a, 0xf4f7ff, 0.15, 0.85],
+            [0.36, 0.5, 0xe3b448, 0xb8262f, 1.05, 0.0],
+          ];
+          for (const [w, h, c, rc, dx, dz] of gifts) {
+            const gx = tx - s * dx,
+              gz = tz + 0.55 + dz,
+              gm = new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 }),
+              rm = new THREE.MeshStandardMaterial({ color: rc, roughness: 0.4, metalness: 0.2 });
+            const b = mk(new THREE.BoxGeometry(w, h, w), gm, gx, h / 2 + 0.02, gz);
+            b.rotation.y = R() * 0.8;
+            const r1 = add(
+                new THREE.Mesh(new THREE.BoxGeometry(w + 0.02, h + 0.02, 0.08), rm),
+                b,
+                false,
+                false,
+              ),
+              r2 = add(new THREE.Mesh(new THREE.BoxGeometry(0.08, h + 0.02, w + 0.02), rm), b, false, false);
+            r1.position.set(0, 0, 0);
+            r2.position.set(0, 0, 0);
+            const bow = add(new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.025, 6, 12), rm), b, false, false);
+            bow.position.set(0, h / 2 + 0.05, 0);
+          }
+          circ(tx, tz, 1.0);
+          circ(tx - s * 0.6, tz + 1.0, 0.45);
+        }
+        /* 배경벽 위 가랜드와 전구 */
+        const gp = [];
+        for (let i = 0; i <= 96; i++) {
+          const t = i / 96,
+            sw = (t * 4) % 1;
+          gp.push(new THREE.Vector3(PZ.x - 4.95 + t * 9.9, 4.12 - 0.3 * Math.sin(Math.PI * sw), PZ.bz + 0.2));
+        }
+        const curve = new THREE.CatmullRomCurve3(gp);
+        mk(new THREE.TubeGeometry(curve, 160, 0.085, 6), pine, 0, 0, 0, false);
+        for (let i = 0; i <= 32; i++) {
+          const p = curve.getPoint(i / 32);
+          LG[i % 4].push([p.x, p.y - 0.09, p.z + 0.06, 0.05]);
+        }
+        for (let i = 0; i <= 4; i++) {
+          const x = PZ.x - 4.95 + i * 2.475;
+          for (const s of [-1, 1]) {
+            const lobe = mk(new THREE.SphereGeometry(0.1, 8, 6), red, x + s * 0.1, 4.14, PZ.bz + 0.28, false);
+            lobe.scale.set(1, 0.65, 0.5);
+          }
+          mk(new THREE.SphereGeometry(0.05, 8, 6), red, x, 4.14, PZ.bz + 0.3, false);
+        }
+        /* 기둥의 리스 */
+        for (const s of [-1, 1]) {
+          const x = PZ.x + s * 5.0;
+          mk(new THREE.TorusGeometry(0.3, 0.085, 8, 20), pine, x, 3.75, PZ.bz + 0.32, false);
+          for (let k = 0; k < 7; k++) {
+            const a = (k / 7) * Math.PI * 2;
+            ORN.push([x + Math.cos(a) * 0.3, 3.75 + Math.sin(a) * 0.3, PZ.bz + 0.4, 0.045, 0xc0392b]);
+          }
+          mk(new THREE.SphereGeometry(0.08, 8, 6), red, x, 3.45, PZ.bz + 0.42, false).scale.set(
+            1.6,
+            0.8,
+            0.6,
+          );
+          /* 기둥 위 눈 */
+          mk(new THREE.BoxGeometry(0.72, 0.12, 0.72), snowM, x, 4.66, PZ.bz, false);
+        }
+        mk(new THREE.BoxGeometry(9.6 + 1.1, 0.1, 0.48), snowM, PZ.x, 0.18 + 4 + 0.32, PZ.bz, false);
+        /* 장식 구슬 · 전구 */
+        const orn = new THREE.InstancedMesh(
+          new THREE.SphereGeometry(1, 10, 8),
+          new THREE.MeshStandardMaterial({ metalness: 0.45, roughness: 0.3 }),
+          ORN.length,
+        );
+        const mm = new THREE.Matrix4(),
+          cc = new THREE.Color();
+        ORN.forEach(([x, y, z, r, c], i) => {
+          mm.makeScale(r, r, r).setPosition(x, y, z);
+          orn.setMatrixAt(i, mm);
+          orn.setColorAt(i, cc.setHex(c));
+        });
+        orn.castShadow = true;
+        XMAS.add(orn);
+        const LC = [0xffd27a, 0xff5b4f, 0x7fd4ff, 0xa8ff8a];
+        LG.forEach((list, gi) => {
+          const m = new THREE.InstancedMesh(
+            new THREE.SphereGeometry(1, 8, 6),
+            new THREE.MeshBasicMaterial({ color: LC[gi] }),
+            list.length,
+          );
+          list.forEach(([x, y, z, r], i) =>
+            m.setMatrixAt(i, mm.makeScale(r, r * 1.3, r).setPosition(x, y, z)),
+          );
+          m.userData.base = new THREE.Color(LC[gi]);
+          XMAS.add(m);
+          XM.lights.push(m);
+        });
+        /* 눈사람 */
+        const sm = new THREE.Group();
+        sm.position.set(PZ.x + 6.7, 0, PZ.bz + 4.4);
+        sm.rotation.y = -0.5;
+        XMAS.add(sm);
+        const ball = (r, y) => {
+          const m = add(new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), snowM), sm);
+          m.position.y = y;
+        };
+        ball(0.55, 0.5);
+        ball(0.4, 1.28);
+        ball(0.29, 1.88);
+        for (const s of [-1, 1]) {
+          const e = add(new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), dark), sm, false, false);
+          e.position.set(s * 0.1, 1.95, 0.26);
+        }
+        for (const y of [1.18, 1.36, 1.54]) {
+          const b = add(new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), dark), sm, false, false);
+          b.position.set(0, y, 0.39 - Math.abs(y - 1.36) * 0.25);
+        }
+        const nose = add(
+          new THREE.Mesh(
+            new THREE.ConeGeometry(0.05, 0.26, 8).rotateX(Math.PI / 2),
+            new THREE.MeshStandardMaterial({ color: 0xf08a24, roughness: 0.6 }),
+          ),
+          sm,
+          false,
+          false,
+        );
+        nose.position.set(0, 1.86, 0.38);
+        const scarf = add(
+          new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.07, 8, 18).rotateX(Math.PI / 2), red),
+          sm,
+        );
+        scarf.position.y = 1.62;
+        const tail = add(new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.36, 0.05), red), sm, false, false);
+        tail.position.set(0.16, 1.45, 0.24);
+        tail.rotation.z = 0.2;
+        const brim = add(new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.04, 16), dark), sm);
+        brim.position.y = 2.12;
+        const crown = add(new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.3, 16), dark), sm);
+        crown.position.y = 2.29;
+        const band = add(
+          new THREE.Mesh(new THREE.CylinderGeometry(0.205, 0.205, 0.06, 16), red),
+          sm,
+          false,
+          false,
+        );
+        band.position.y = 2.18;
+        circ(sm.position.x, sm.position.z, 0.6);
+        /* 카메라에 산타 모자 */
+        const hat = new THREE.Group();
+        hat.position.set(PZ.x - 0.12, 1.88, PZ.cz + 0.02);
+        XMAS.add(hat);
+        const hc = add(new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.42, 12), red), hat, false, false);
+        hc.position.set(0, 0.2, 0);
+        hc.rotation.z = -0.35;
+        const hb = add(
+          new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.05, 8, 16).rotateX(Math.PI / 2), snowM),
+          hat,
+          false,
+          false,
+        );
+        hb.position.y = 0.02;
+        const hp = add(new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), snowM), hat, false, false);
+        hp.position.set(0.15, 0.38, 0);
+        /* 레드카펫 앞 등불 */
+        const lampM = new THREE.MeshStandardMaterial({
+          color: 0xfff0c8,
+          emissive: 0xffc46a,
+          emissiveIntensity: 1.2,
+          roughness: 0.4,
+        });
+        XM.lamp = lampM;
+        for (const s of [-1, 1]) {
+          const x = PZ.x + s * 4.6,
+            z = PZ.bz + 5.4;
+          mk(new THREE.CylinderGeometry(0.04, 0.05, 1.1, 8), M.iron, x, 0.55, z);
+          mk(new THREE.BoxGeometry(0.26, 0.34, 0.26), lampM, x, 1.25, z, false);
+          mk(new THREE.ConeGeometry(0.22, 0.16, 4).rotateY(Math.PI / 4), M.iron, x, 1.5, z, false);
+          circ(x, z, 0.2);
+        }
+        /* 바닥의 쌓인 눈 */
+        const piles = [
+          [PZ.x - 5.4, PZ.bz + 0.7, 1.0],
+          [PZ.x + 5.4, PZ.bz + 0.7, 1.0],
+          [PZ.x - 5.9, PZ.bz + 3.2, 0.7],
+          [PZ.x + 5.6, PZ.bz + 1.9, 0.6],
+          [PZ.x + 6.7, PZ.bz + 4.4, 1.1],
+          [PZ.x - 6.8, PZ.bz + 5.6, 0.8],
+        ];
+        for (const [x, z, r] of piles) {
+          const mound = mk(
+            new THREE.SphereGeometry(r * 0.55, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2),
+            snowM,
+            x,
+            0.02,
+            z,
+            false,
+          );
+          mound.scale.set(1, 0.32, 0.8);
+        }
+        /* 내리는 눈 */
+        const N = isTouch ? 260 : 520,
+          pos = new Float32Array(N * 3),
+          sp = new Float32Array(N);
+        const RS = mulberry(77);
+        for (let i = 0; i < N; i++) {
+          pos[i * 3] = PZ.x - 10 + RS() * 20;
+          pos[i * 3 + 1] = RS() * 7.5;
+          pos[i * 3 + 2] = PZ.bz - 3 + RS() * 18;
+          sp[i] = 0.5 + RS() * 0.6;
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+        const dot = cTex(64, 64, (g) => {
+          const rg = g.createRadialGradient(32, 32, 0, 32, 32, 30);
+          rg.addColorStop(0, "rgba(255,255,255,1)");
+          rg.addColorStop(0.5, "rgba(255,255,255,.75)");
+          rg.addColorStop(1, "rgba(255,255,255,0)");
+          g.fillStyle = rg;
+          g.fillRect(0, 0, 64, 64);
+        });
+        XM.snow = new THREE.Points(
+          geo,
+          new THREE.PointsMaterial({
+            size: 0.13,
+            map: dot,
+            transparent: true,
+            depthWrite: false,
+            color: 0xffffff,
+          }),
+        );
+        XM.snow.frustumCulled = false;
+        XM.sv = sp;
+        XMAS.add(XM.snow);
+      }
+      function updateYearEnd(now, dt) {
+        if (!XMAS || !XMAS.visible) return;
+        const t = now / 1000,
+          night = scene.userData.night;
+        XM.lights.forEach((m, i) => {
+          const f = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(t * 2.3 + i * 1.7));
+          m.material.color.copy(m.userData.base).multiplyScalar(night ? f * 1.25 : f);
+        });
+        for (const s of XM.star) s.rotation.y = t * 0.6;
+        XM.lamp.emissiveIntensity = night ? 2.2 : 1.0;
+        const a = XM.snow.geometry.attributes.position,
+          p = a.array,
+          sp = XM.sv;
+        for (let i = 0; i < sp.length; i++) {
+          let y = p[i * 3 + 1] - sp[i] * dt;
+          if (y < 0) y += 7.5;
+          p[i * 3 + 1] = y;
+          p[i * 3] += Math.sin(t * 0.8 + i) * 0.12 * dt;
+        }
+        a.needsUpdate = true;
+      }
+      function applyPhotoTheme() {
+        if (!photoTex) return;
+        const on = yearEnd();
+        if (XMAS) XMAS.visible = on;
+        photoTex.userData.redraw(on ? drawPhotoBackdropYE : drawPhotoBackdrop);
+        if (photoBackTex) photoBackTex.userData.redraw(on ? drawPhotoBackYE : drawPhotoBack);
+      }
+
       function buildPhotoZone() {
         /* 바닥 */
         const pave = new THREE.Mesh(new THREE.PlaneGeometry(16, 16.6).rotateX(-Math.PI / 2), M.pave);
@@ -5488,7 +5895,10 @@
         );
         front.position.set(PZ.x, y0 + H / 2, PZ.bz + 0.125);
         const back = add(
-          new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.9), signMat(cTex(960, 400, drawPhotoBack))),
+          new THREE.Mesh(
+            new THREE.PlaneGeometry(4.6, 1.9),
+            signMat((photoBackTex = cTex(960, 400, drawPhotoBack))),
+          ),
           scene,
           false,
           true,
@@ -5541,7 +5951,7 @@
         tally.position.set(0.24, 1.71, -0.19);
         circ(PZ.x, PZ.cz, 0.55);
         photoCam.position.set(PZ.x + 0.05, 1.55, PZ.cz - 0.55);
-        photoCam.lookAt(PZ.x, 1.1, PZ.bz + 2.2);
+        photoCam.lookAt(PZ.x, 1.5, PZ.bz + 2.2);
         photoCam.updateMatrixWorld();
         /* 카메라 옆 화면: 카메라에 보이는 모습이 그대로 나옵니다. */
         const sx = PZ.x + 3.3,
@@ -5592,6 +6002,8 @@
           act: startPhoto,
           meshes: [body, lens, screenFace, ov],
         });
+        buildYearEnd();
+        applyPhotoTheme();
       }
       /* 무대에 서 있으면 카메라를 보게 돌리고, 내 시점도 카메라 쪽(화면이 보이는 쪽)으로 돌립니다. */
       function faceCam() {
@@ -5672,8 +6084,10 @@
           }
         }
         if (shot.flashAt > 0 && now - shot.flashAt < 700) screenOv.userData.redraw(drawScreenOv);
-        /* 가까이 있을 때만 화면을 그립니다. (휴대폰은 두 번에 한 번) */
+        /* 가까이 있을 때만 장식을 움직이고 화면을 그립니다. (휴대폰은 두 번에 한 번) */
         if (document.hidden || Math.hypot(me.x - PZ.x, me.z - 14) > 30) return;
+        updateYearEnd(now, Math.min(0.05, (now - (XM.t || now)) / 1000));
+        XM.t = now;
         if (isTouch && shot.frame++ % 2) return;
         const au = renderer.shadowMap.autoUpdate;
         renderer.shadowMap.autoUpdate = false;
@@ -5760,6 +6174,12 @@
         g.fillStyle = "#6b5236";
         g.font = `400 ${Math.round(band * 0.32)}px "Gowun Dodum",sans-serif`;
         g.fillText(`${CFG.church} · ${ds}`, W - band * 0.5, H + band / 2 + 2);
+        if (yearEnd()) {
+          g.textAlign = "center";
+          g.fillStyle = "#9b2430";
+          g.font = `700 ${Math.round(band * 0.34)}px "Gowun Batang",serif`;
+          g.fillText("기쁜 성탄, 복된 새해", W / 2, H + band / 2 + 2);
+        }
         $("shotImg").src = c.toDataURL("image/jpeg", 0.9);
         shot.c = c;
         shot.blob = null;
@@ -7847,6 +8267,7 @@
           CFG.church = cleanText(cfg.church, 30) || CFG.church;
           CFG.title = cleanText(cfg.title, 24) || CFG.title;
           CFG.sub = cleanText(cfg.sub, 60) || CFG.sub;
+          if (cfg.photoTheme === "basic" || cfg.photoTheme === "yearend") CFG.photoTheme = cfg.photoTheme;
           if (Array.isArray(cfg.sections))
             cfg.sections.slice(0, 7).forEach((s, i) => {
               if (s && typeof s === "object") {
@@ -8429,7 +8850,7 @@
         $("hSub").textContent = CFG.sub;
         document.title = CFG.title + " · 온라인 예배당";
         if (gateSignTex) gateSignTex.userData.redraw(drawGate);
-        if (photoTex) photoTex.userData.redraw(drawPhotoBackdrop);
+        applyPhotoTheme();
         refreshSigns();
         if (window.__chapelReady) renderPlaces();
       }
