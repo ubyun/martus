@@ -3,6 +3,7 @@
   "title": "MARTUS 사진전",
   "sub": "그해, 우리는",
   "photoTheme": "yearend",
+  "photoText": ["송천동 사랑의교회", "2026 MARTUS 어워즈", "그해, 우리는"],
   "sections": [
     { "name": "복음으로여는문", "desc": "행축 & 가을 행축" },
     { "name": "일상에스민복음", "desc": "버스킹 & 플로깅" },
