@@ -6425,7 +6425,32 @@
                 if ($("cinOv").classList.contains("on")) renderCinList();
               })
               .catch(() => (it.title = "유튜브 영상"));
-        setCinItem(0);
+        VIDS.bag = null;
+        VIDS.i = -1;
+        VIDS.i = Math.max(0, cinNext()); /* 차례대로면 첫 영상, 무작위면 아무 영상부터 */
+        setCinItem(VIDS.i);
+      }
+      /* 다음에 틀 영상: config.json 의 "videoRandom": true 면 무작위.
+         한 바퀴 동안은 겹치지 않게 섞어 두고(같은 영상이 연달아 나오지 않게), 다 틀면 다시 섞어요. */
+      function cinNext() {
+        const n = VIDS.list.length;
+        if (!CFG.videoRandom || n < 2) return VIDS.i + 1;
+        for (let tries = 0; tries < 3; tries++) {
+          if (!VIDS.bag || !VIDS.bag.length) {
+            const b = [...Array(n).keys()];
+            for (let k = n - 1; k > 0; k--) {
+              const j = Math.floor(Math.random() * (k + 1));
+              [b[k], b[j]] = [b[j], b[k]];
+            }
+            if (b[0] === VIDS.i) [b[0], b[n - 1]] = [b[n - 1], b[0]];
+            VIDS.bag = b;
+          }
+          while (VIDS.bag.length) {
+            const j = VIDS.bag.shift();
+            if (!VIDS.list[j].bad) return j;
+          }
+        }
+        return VIDS.i + 1;
       }
       function ytThumb(id, cb) {
         if (VIDS.thumbs[id]) return cb(VIDS.thumbs[id]);
@@ -6520,12 +6545,12 @@
         v.setAttribute("playsinline", "");
         v.setAttribute("muted", "");
         v.preload = "metadata";
-        v.addEventListener("ended", () => setCinItem(VIDS.i + 1));
+        v.addEventListener("ended", () => setCinItem(cinNext()));
         v.addEventListener("error", () => {
           const it = VIDS.list[VIDS.i];
           if (it) it.bad = true;
           if (AU.on) padSet(!cinHasSound()); /* 들을 영상이 하나도 없으면 잔잔한 화음으로 */
-          if (VIDS.list.some((x) => !x.bad)) setCinItem(VIDS.i + 1);
+          if (VIDS.list.some((x) => !x.bad)) setCinItem(cinNext());
         });
         /* 첫 장면이 준비되면 안내 카드에서 영상으로 바꿉니다 (그전에는 검은 화면 대신 제목 카드) */
         v.addEventListener("loadeddata", () => {
@@ -6709,7 +6734,7 @@
           now - VIDS.shownAt > 20000 &&
           !VIDS.open
         )
-          setCinItem(VIDS.i + 1);
+          setCinItem(cinNext());
         cinSync();
         if (it.type === "file" && now - VIDS.shownAt < 9500 && ((now / 500) | 0) !== VIDS.ovTick) {
           VIDS.ovTick = (now / 500) | 0;
@@ -6844,7 +6869,7 @@
         const it = VIDS.list[VIDS.i];
         if (!it || it.type !== "yt" || it.id !== YTP.id) return;
         if (st === 1) YTP.started = true;
-        if (st === 0) setCinItem(VIDS.i + 1); /* 끝나면 다음 영상 */
+        if (st === 0) setCinItem(cinNext()); /* 끝나면 다음 영상 */
       }
       function ytError() {
         /* 삭제 · 비공개 · 퍼가기 금지 영상은 건너뜁니다 */
@@ -6853,7 +6878,7 @@
         it.bad = true;
         YTP.started = false;
         if (AU.on) padSet(!cinHasSound());
-        if (VIDS.list.some((x) => !x.bad)) setCinItem(VIDS.i + 1);
+        if (VIDS.list.some((x) => !x.bad)) setCinItem(cinNext());
         else ytStop();
       }
       function ytSync(force) {
@@ -9173,6 +9198,7 @@
           CFG.title = cleanText(cfg.title, 24) || CFG.title;
           CFG.sub = cleanText(cfg.sub, 60) || CFG.sub;
           if (cfg.photoTheme === "basic" || cfg.photoTheme === "yearend") CFG.photoTheme = cfg.photoTheme;
+          CFG.videoRandom = cfg.videoRandom === true;
           loadVideos(cfg.videos);
           if (Array.isArray(cfg.photoText))
             CFG.photoText = CFG.photoText.map((d, i) =>
