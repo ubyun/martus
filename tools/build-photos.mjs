@@ -65,7 +65,31 @@ async function readCaptions(dir) {
 
 const clip = (s, n) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, n);
 
+// config.json 이 JSON 형식에 맞는지 먼저 확인합니다. 틀리면 배포를 멈춰서, 사이트는 이전의 정상 상태로 남아요.
+async function checkConfig() {
+  let text;
+  try { text = await fs.readFile(path.join(ROOT, 'config.json'), 'utf8'); } catch { return; }
+  try { JSON.parse(text); }
+  catch (e) {
+    // 오류 위치: "position N" 또는 오류 메시지에 담긴 앞뒤 글자 조각으로 찾아요
+    let pos = null;
+    const m = /position (\d+)/.exec(e.message);
+    if (m) pos = +m[1];
+    else {
+      const sn = /\.\.\."([\s\S]*?)"\.\.\./.exec(e.message) || /"([\s\S]{4,}?)" is not valid JSON/.exec(e.message);
+      const at = sn ? text.indexOf(sn[1]) : -1;
+      if (at >= 0) pos = at + Math.floor(sn[1].length / 2);
+    }
+    const line = pos != null ? text.slice(0, pos).split('\n').length : null;
+    console.error(`\n✖ config.json 형식이 맞지 않아 배포를 멈췄어요${line ? ` (${line}번째 줄 근처)` : ''}.`);
+    if (line) console.error('  ' + (text.split('\n')[line - 1] || '').trim());
+    console.error('  글자(링크 · 제목)는 "큰따옴표"로 감싸고, 항목 사이에는 쉼표(,)를 넣어 주세요. 마지막 항목 뒤에는 쉼표를 넣지 않아요.\n');
+    process.exit(1);
+  }
+}
+
 async function main() {
+  await checkConfig();
   await fs.rm(OUT, { recursive: true, force: true });
   await fs.mkdir(OUT, { recursive: true });
   for (const f of ['index.html', 'config.json']) {

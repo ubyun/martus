@@ -5,10 +5,10 @@
   "photoTheme": "yearend",
   "photoText": ["송천동 사랑의교회", "2026 MARTUS 어워즈", "그해, 우리는"],
   "videos": [
-    https://youtu.be/1spfZywc_io?si=kEndKIy735lauGZV,
-    https://youtu.be/r5wXN-aW2oo?si=gKwgsLY1P8iyTkbT,
-    https://youtu.be/4Qszi6RlBWo?si=oHk-M2kgNm1apmrn,
-    https://youtu.be/wPvxbC-lF7k?si=ZL1Agt3UnrJNpEMP
+    "https://youtu.be/1spfZywc_io",
+    "https://youtu.be/r5wXN-aW2oo",
+    "https://youtu.be/wPvxbC-lF7k",
+    "https://youtu.be/4Qszi6RlBWo"
   ],
   "sections": [
     { "name": "복음으로여는문", "desc": "행축 & 가을 행축" },
