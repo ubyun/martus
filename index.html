@@ -6787,6 +6787,7 @@
                   fs: 0,
                   disablekb: 1,
                   iv_load_policy: 3,
+                  cc_load_policy: 0 /* 자막 끄기 */,
                   modestbranding: 1,
                   origin: location.origin,
                 },
@@ -6804,6 +6805,7 @@
                     else cinSync(true);
                   },
                   onStateChange: (e) => ytState(e.data),
+                  onApiChange: ytNoCC /* 자막 기능이 다시 켜지면 바로 끕니다 */,
                   onError: (e) => ytError(e.data),
                 },
               });
@@ -6829,7 +6831,16 @@
             YTP.p.stopVideo();
           } catch (e) {}
       }
+      /* 유튜브 자막 끄기: 계정 · 브라우저 설정에 따라 자동 자막이 켜질 수 있어서, 영상마다 자막 기능을 내립니다 */
+      function ytNoCC() {
+        if (!YTP.ready) return;
+        try {
+          YTP.p.unloadModule("captions");
+          YTP.p.unloadModule("cc");
+        } catch (e) {}
+      }
       function ytState(st) {
+        if (st === 1 || st === 3) ytNoCC();
         const it = VIDS.list[VIDS.i];
         if (!it || it.type !== "yt" || it.id !== YTP.id) return;
         if (st === 1) YTP.started = true;
@@ -6981,7 +6992,20 @@
               start = Math.floor(YTP.p.getCurrentTime() || 0);
           } catch (e) {}
           const f = document.createElement("iframe");
-          f.src = `https://www.youtube-nocookie.com/embed/${it.id}?autoplay=1&rel=0&playsinline=1&start=${start}`;
+          f.src = `https://www.youtube-nocookie.com/embed/${it.id}?autoplay=1&rel=0&playsinline=1&cc_load_policy=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}&start=${start}`;
+          /* 크게 보기 창도 처음에는 자막 없이 (CC 버튼으로 직접 켤 수는 있어요) */
+          f.addEventListener("load", () => {
+            for (const ms of [1200, 3000, 6000])
+              setTimeout(() => {
+                try {
+                  for (const mod of ["captions", "cc"])
+                    f.contentWindow.postMessage(
+                      JSON.stringify({ event: "command", func: "unloadModule", args: [mod] }),
+                      "https://www.youtube-nocookie.com",
+                    );
+                } catch (e) {}
+              }, ms);
+          });
           f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
           f.allowFullscreen = true;
           f.title = it.title || "유튜브 영상";
