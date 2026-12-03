@@ -6813,11 +6813,12 @@
         }
         if (!YTP.ready) return; /* 준비되면 onReady 에서 지금 차례의 영상을 불러요 */
         YTP.loaded = it.id;
-        YTP.want = null;
+        /* 틀어야 하면 바로 재생(load), 아니면 준비만(cue) — cue 직후의 재생 명령은 무시될 수 있어요 */
+        YTP.want = !VIDS.open && ((cinLoud() && !YTP.blocked) || VIDS.near);
         try {
-          YTP.p.cueVideoById(it.id);
+          YTP.want ? YTP.p.loadVideoById(it.id) : YTP.p.cueVideoById(it.id);
         } catch (e) {}
-        cinSync(true);
+        cinSync();
       }
       function ytStop() {
         YTP.id = null;
