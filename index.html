@@ -1879,7 +1879,10 @@
             크게)
           </span>
           <kbd>포토존</kbd>
-          <span>갤러리 앞 레드카펫에 서서 아래 ‘사진 찍기’ → 3초 뒤 찰칵, 사진을 저장할 수 있어요</span>
+          <span>
+            갤러리 앞 레드카펫에 서서 아래 ‘사진 찍기’ → 3초 뒤 찰칵, 사진을 저장할 수 있어요 · 뒷줄은 계단에
+            올라서면 가리지 않아요
+          </span>
           <kbd>안내판 · 길 표시</kbd>
           <span>갈림길마다 가는 방향을 알려 줘요 · 안내판을 누르면 둘러보기</span>
           <kbd>Q · E</kbd>
@@ -3852,7 +3855,7 @@
         lampPost(-2.8, -8.2);
         lampPost(2.8, -8.2);
       }
-      const groundY = (x, z) => (x > -5.8 && x < 5.8 && z < -26.1 && z > -29.8 ? 0.3 : 0);
+      const groundY = (x, z) => (x > -5.8 && x < 5.8 && z < -26.1 && z > -29.8 ? 0.3 : photoStepY(x, z));
 
       /* ===== 종탑 ===== */
       let bellPivot,
@@ -5477,6 +5480,17 @@
       const PZ = { x: 33, bz: 8.6, z: 11.9, cz: 19.4 };
       const inPhotoZone = (x, z) => x > 23.5 && x < 42.5 && z > 5 && z < 24.5;
       const onStage = (x, z) => Math.abs(x - PZ.x) < 5.3 && z > PZ.bz + 0.3 && z < PZ.bz + 7.4;
+      /* 뒷줄 계단: 앞사람에게 가리지 않도록 배경벽 앞을 두 단 높였어요 (앞뒤 범위 z0~z1, 높이 y) */
+      const PZ_SX = 3.0;
+      const PZ_STEPS = [
+        { z0: PZ.bz + 1.3, z1: PZ.bz + 2.35, y: 0.4 },
+        { z0: PZ.bz + 0.25, z1: PZ.bz + 1.3, y: 0.8 },
+      ];
+      function photoStepY(x, z) {
+        if (Math.abs(x - PZ.x) > PZ_SX) return 0;
+        for (const st of PZ_STEPS) if (z >= st.z0 && z < st.z1) return st.y;
+        return 0;
+      }
       const photoCam = new THREE.PerspectiveCamera(34, 16 / 9, 0.1, 400);
       const PREVIEW = new THREE.WebGLRenderTarget(isTouch ? 384 : 512, isTouch ? 216 : 288);
       let photoTex = null,
@@ -5494,7 +5508,7 @@
         for (let i = 0; i < 150; i++) {
           const x = R() * w,
             y = R() * h * 0.82;
-          if (Math.abs(x - w / 2) < w * 0.33 && y > h * 0.14 && y < h * 0.58) continue;
+          if (Math.abs(x - w / 2) < w * 0.33 && y > h * 0.07 && y < h * 0.5) continue;
           g.globalAlpha = 0.25 + R() * 0.35;
           g.fillStyle = SEC_COLORS[(R() * 7) | 0];
           g.beginPath();
@@ -5507,13 +5521,13 @@
         const [t1, t2, t3] = CFG.photoText;
         g.fillStyle = "#9a7440";
         g.font = '700 40px "Gowun Batang",serif';
-        g.fillText(fitText(g, t1, w * 0.7), w / 2, h * 0.2);
+        g.fillText(fitText(g, t1, w * 0.7), w / 2, h * 0.165);
         g.fillStyle = "#3d2a1c";
         g.font = '700 112px "Gowun Batang",serif';
-        g.fillText(fitText(g, t2, w * 0.78), w / 2, h * 0.39);
+        g.fillText(fitText(g, t2, w * 0.78), w / 2, h * 0.33);
         g.fillStyle = "#6b5236";
         g.font = '400 46px "Gowun Dodum",sans-serif';
-        g.fillText(fitText(g, t3, w * 0.7), w / 2, h * 0.49);
+        g.fillText(fitText(g, t3, w * 0.7), w / 2, h * 0.43);
         const bw = w / 7;
         SEC_COLORS.forEach((c, i) => {
           g.fillStyle = c;
@@ -5619,7 +5633,7 @@
         for (let i = 0; i < 90; i++) {
           const x = R() * w,
             y = R() * h * 0.8,
-            inText = Math.abs(x - w / 2) < w * 0.36 && y > h * 0.12 && y < h * 0.56;
+            inText = Math.abs(x - w / 2) < w * 0.36 && y > h * 0.06 && y < h * 0.47;
           if (inText) continue;
           if (R() < 0.45) {
             g.strokeStyle = `rgba(255,255,255,${0.35 + R() * 0.4})`;
@@ -5637,16 +5651,17 @@
         const [t1, t2, t3] = CFG.photoText;
         g.fillStyle = "#e8c470";
         g.font = '700 42px "Gowun Batang",serif';
-        g.fillText(fitText(g, t1, w * 0.7), w / 2, h * 0.2);
+        /* 글자는 뒷줄(계단) 머리에 가리지 않도록 위쪽에 둡니다 */
+        g.fillText(fitText(g, t1, w * 0.7), w / 2, h * 0.165);
         g.shadowColor = "rgba(0,0,0,.35)";
         g.shadowBlur = 18;
         g.fillStyle = "#fff6e2";
         g.font = '700 112px "Gowun Batang",serif';
-        g.fillText(fitText(g, t2, w * 0.78), w / 2, h * 0.4);
+        g.fillText(fitText(g, t2, w * 0.78), w / 2, h * 0.33);
         g.shadowBlur = 0;
         g.fillStyle = "#f3e3c0";
         g.font = '400 46px "Gowun Dodum",sans-serif';
-        g.fillText(fitText(g, t3, w * 0.74), w / 2, h * 0.505);
+        g.fillText(fitText(g, t3, w * 0.74), w / 2, h * 0.43);
         g.fillStyle = "#9b2430";
         g.fillRect(0, h * 0.9, w, h * 0.1);
         g.fillStyle = "#e8c470";
@@ -6002,9 +6017,19 @@
           new THREE.BoxGeometry(8.4, 0.05, 4.2),
           new THREE.MeshStandardMaterial({ map: cTex(512, 304, drawRug), roughness: 0.95 }),
         );
-        rug.position.set(PZ.x, 0.05, PZ.bz + 2.95);
+        rug.position.set(PZ.x, 0.05, PZ.bz + 3.55);
         rug.receiveShadow = true;
         scene.add(rug);
+        /* 뒷줄 계단: 레드카펫을 덮은 두 단, 앞 모서리에 금색 띠 */
+        const carpet = new THREE.MeshStandardMaterial({ color: 0x9b2f2f, roughness: 0.95 });
+        for (const st of PZ_STEPS) {
+          const d = st.z1 - st.z0,
+            zc = (st.z0 + st.z1) / 2,
+            w = PZ_SX * 2;
+          box(w, st.y, d, M.woodD, PZ.x, st.y / 2, zc);
+          box(w + 0.02, 0.04, d + 0.02, carpet, PZ.x, st.y + 0.02, zc).receiveShadow = true;
+          box(w + 0.04, 0.05, 0.06, M.gold, PZ.x, st.y + 0.025, st.z1 - 0.02);
+        }
         /* 배경벽 */
         const W = 9.6,
           H = 4,
@@ -6045,18 +6070,19 @@
         scene.add(rig);
         for (let i = 0; i < 3; i++) {
           const a = (i / 3) * Math.PI * 2 + 0.5,
-            leg = add(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 1.36, 6), M.iron), rig);
-          leg.position.set(Math.sin(a) * 0.25, 0.65, Math.cos(a) * 0.25);
+            leg = add(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 1.86, 6), M.iron), rig);
+          leg.position.set(Math.sin(a) * 0.25, 0.9, Math.cos(a) * 0.25);
           leg.rotation.set(Math.cos(a) * 0.36, 0, -Math.sin(a) * 0.36);
         }
-        box(0.16, 0.12, 0.16, M.iron, 0, 1.3, 0, rig);
-        const body = box(0.62, 0.42, 0.36, M.iron, 0, 1.55, 0, rig);
-        box(0.22, 0.12, 0.2, M.iron, -0.12, 1.81, 0.02, rig);
+        /* 뒷줄까지 잘 보이도록 삼각대를 조금 높였어요 */
+        box(0.16, 0.12, 0.16, M.iron, 0, 1.8, 0, rig);
+        const body = box(0.62, 0.42, 0.36, M.iron, 0, 2.05, 0, rig);
+        box(0.22, 0.12, 0.2, M.iron, -0.12, 2.31, 0.02, rig);
         const lens = add(
           new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.34, 18).rotateX(Math.PI / 2), M.woodD),
           rig,
         );
-        lens.position.set(0.05, 1.55, -0.32);
+        lens.position.set(0.05, 2.05, -0.32);
         const glass = add(
           new THREE.Mesh(
             new THREE.CircleGeometry(0.12, 18),
@@ -6066,7 +6092,7 @@
           false,
           false,
         );
-        glass.position.set(0.05, 1.55, -0.495);
+        glass.position.set(0.05, 2.05, -0.495);
         glass.rotation.y = Math.PI;
         tally = add(
           new THREE.Mesh(
@@ -6077,10 +6103,10 @@
           false,
           false,
         );
-        tally.position.set(0.24, 1.71, -0.19);
+        tally.position.set(0.24, 2.21, -0.19);
         circ(PZ.x, PZ.cz, 0.55);
-        photoCam.position.set(PZ.x + 0.05, 1.55, PZ.cz - 0.55);
-        photoCam.lookAt(PZ.x, 1.5, PZ.bz + 2.2);
+        photoCam.position.set(PZ.x + 0.05, 2.05, PZ.cz - 0.55);
+        photoCam.lookAt(PZ.x, 1.6, PZ.bz + 2.2);
         photoCam.updateMatrixWorld();
         /* 카메라 옆 화면: 카메라에 보이는 모습이 그대로 나옵니다. */
         const sx = PZ.x + 3.3,
