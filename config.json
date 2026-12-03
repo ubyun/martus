@@ -4,7 +4,12 @@
   "sub": "그해, 우리는",
   "photoTheme": "yearend",
   "photoText": ["송천동 사랑의교회", "2026 MARTUS 어워즈", "그해, 우리는"],
-  "videos": [],
+  "videos": [
+    https://youtu.be/1spfZywc_io?si=kEndKIy735lauGZV,
+    https://youtu.be/r5wXN-aW2oo?si=gKwgsLY1P8iyTkbT,
+    https://youtu.be/4Qszi6RlBWo?si=oHk-M2kgNm1apmrn,
+    https://youtu.be/wPvxbC-lF7k?si=ZL1Agt3UnrJNpEMP
+  ],
   "sections": [
     { "name": "복음으로여는문", "desc": "행축 & 가을 행축" },
     { "name": "일상에스민복음", "desc": "버스킹 & 플로깅" },
