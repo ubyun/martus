@@ -86,6 +86,21 @@ async function main() {
     }
   } catch {}
   await fs.writeFile(path.join(OUT, 'music.json'), JSON.stringify({ songs }, null, 1));
+  // 영상 마당: videos 폴더의 영상 파일을 옮기고, 파일 이름 순서대로 videos.json 목록을 만듭니다.
+  const videos = [];
+  try {
+    const files = (await fs.readdir(path.join(ROOT, 'videos')))
+      .filter((f) => /\.(mp4|m4v|webm|mov)$/i.test(f))
+      .sort((a, b) => a.localeCompare(b, 'ko', { numeric: true }));
+    if (files.length) await fs.mkdir(path.join(OUT, 'videos'), { recursive: true });
+    for (const f of files) {
+      await fs.copyFile(path.join(ROOT, 'videos', f), path.join(OUT, 'videos', f));
+      const title = f.replace(/\.[^.]+$/, '').replace(/^\d+[\s._-]*/, '').replace(/[_]+/g, ' ').trim();
+      videos.push({ src: 'videos/' + encodeURIComponent(f), title: title || f });
+    }
+  } catch {}
+  await fs.writeFile(path.join(OUT, 'videos.json'), JSON.stringify({ videos }, null, 1));
+  console.log(videos.length ? `영상 ${videos.length}개: ` + videos.map((x) => x.title).join(', ') : '영상 파일 없음');
   console.log(songs.length ? `찬양 ${songs.length}곡: ` + songs.map((x) => x.title).join(', ') : '찬양 mp3 없음 → 기본 화음을 들려줘요');
   const sections = Array.from({ length: 7 }, () => ({ photos: [] }));
   let dirs = [];

@@ -1165,6 +1165,72 @@
       .sw button[aria-pressed="true"] {
         box-shadow: 0 0 0 2px #2346a8;
       }
+      .cinPlayer {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        max-height: calc(100vh - 300px);
+        background: #000;
+        border-radius: 12px;
+        overflow: hidden;
+        margin: 6px 0 8px;
+      }
+      .cinPlayer iframe,
+      .cinPlayer video {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+        background: #000;
+      }
+      .cinT {
+        font-weight: 700;
+        margin: 0 0 6px;
+      }
+      .cinList {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 10px;
+        margin-top: 10px;
+      }
+      .cinItem {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        text-align: left;
+        background: none;
+        border: 2px solid transparent;
+        border-radius: 10px;
+        padding: 4px;
+        cursor: pointer;
+        color: inherit;
+        font: inherit;
+      }
+      .cinItem.on {
+        border-color: var(--accent, #c9a24a);
+      }
+      .cinItem .th {
+        aspect-ratio: 16 / 9;
+        border-radius: 8px;
+        background: #1b2640 center / cover no-repeat;
+        color: #fff;
+        display: grid;
+        place-items: center;
+        font-size: 22px;
+      }
+      .cinItem .tt {
+        font-size: 13px;
+        line-height: 1.35;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      .cinItem small {
+        font-size: 11px;
+        opacity: 0.7;
+      }
       .count {
         position: fixed;
         z-index: 6;
@@ -1696,6 +1762,21 @@
         <p class="mute" id="lNote"></p>
       </div>
     </div>
+    <div class="ov" id="cinOv" role="dialog" aria-modal="true" aria-labelledby="cinH">
+      <div class="sheet wide cinSheet">
+        <div class="sh">
+          <h2 id="cinH">영상 마당</h2>
+          <button class="btn" type="button" data-close>닫기</button>
+        </div>
+        <div class="cinPlayer" id="cinPlayer"></div>
+        <p class="cinT" id="cinT"></p>
+        <p class="mute" id="cinYt" hidden>
+          영상이 나오지 않으면
+          <a id="cinYtA" href="#" target="_blank" rel="noopener">유튜브에서 보기</a>
+        </p>
+        <div class="cinList" id="cinList"></div>
+      </div>
+    </div>
     <div class="ov" id="shotOv" role="dialog" aria-modal="true" aria-labelledby="shotH">
       <div class="sheet wide shot">
         <div class="sh">
@@ -1766,6 +1847,11 @@
           <span>걷기 · Shift로 빨리 걷기</span>
           <kbd>조이스틱</kbd>
           <span>휴대폰에서는 왼쪽 아래 동그라미를 밀어 걷기 · 끝까지 밀면 빨리 걷기</span>
+          <kbd>영상 마당</kbd>
+          <span>
+            종탑 왼편 큰 스크린에서 청년부 영상을 틀어 줘요 · 가까이 가서 ‘영상 보기’를 누르면 소리와 함께
+            크게 봐요
+          </span>
           <kbd>포토존</kbd>
           <span>갤러리 앞 레드카펫에 서서 아래 ‘사진 찍기’ → 3초 뒤 찰칵, 사진을 저장할 수 있어요</span>
           <kbd>안내판 · 길 표시</kbd>
@@ -3231,6 +3317,7 @@
         { id: "cafe", name: "로뎀카페", x: 15, z: 32, r: Math.PI, d: "커피 내리기" },
         { id: "pond", name: "연못 쉼터", x: -9, z: 31.5, r: -Math.PI / 2, d: "물가 벤치" },
         { id: "photo", name: "포토존", x: 33, z: 12.2, r: 0, d: "함께 사진 찍기" },
+        { id: "cinema", name: "영상 마당", x: -23.6, z: 11.2, r: -2.27, pitch: 0.08, d: "청년부 영상 보기" },
       ];
       const PATHS = [
         [
@@ -5009,7 +5096,10 @@
           x: -11.4,
           z: 9.2,
           rot: Math.PI / 2,
-          front: [["bell", [-20, 6.8]]],
+          front: [
+            ["bell", [-20, 6.8]],
+            ["cinema", [-21, 8.5]],
+          ],
           back: [
             ["plaza", [-6, 7.5]],
             ["chapel", [0, 0]],
@@ -5055,7 +5145,15 @@
         { x: 16.2, z: 5.1, dir: [1, -0.15], to: [["gallery", [21, 4.4]]] },
         { x: 18.8, z: 4.6, dir: [-1, 0.15], to: [["plaza", [8, 7]]] },
         { x: 23.8, z: 4.4, dir: [1, 0], to: [["photo", [33, 12]]] },
-        { x: -12.8, z: 6.9, dir: [-1, -0.1], to: [["bell", [-20, 6.8]]] },
+        {
+          x: -12.8,
+          z: 6.9,
+          dir: [-1, -0.1],
+          to: [
+            ["bell", [-20, 6.8]],
+            ["cinema", [-19, 9]],
+          ],
+        },
         { x: -16.8, z: 6.7, dir: [1, 0.05], to: [["plaza", [-8, 7.5]]] },
         { x: 5.6, z: 30.25, dir: [1, 0.05], to: [["cafe", [12.6, 30.6]]] },
         {
@@ -6225,6 +6323,420 @@
         } catch (e) {}
       }
 
+      /* ===== 영상 마당 ===== */
+      /* 종탑 왼편(서쪽)의 야외 대형 스크린입니다.
+         - videos 폴더의 mp4 는 스크린에서 바로(소리 없이) 재생되고,
+         - config.json 의 "videos" 에 적은 유튜브 링크는 미리보기 그림으로 보여 줍니다.
+         가까이 가서 '영상 보기'를 누르면 소리와 함께 크게 볼 수 있어요. */
+      const CIN = { x: -30.5, z: 4.5, ax: -24.4, az: 10.0 };
+      CIN.rot = Math.atan2(CIN.ax - CIN.x, CIN.az - CIN.z);
+      const inCinemaZone = (x, z) => {
+        if (Math.hypot(x - -26.6, z - 7.4) < 9.8) return true;
+        /* 스크린 정면 쪽(관람하는 방향)은 길게 비워 두어, 뒤에서 보는 카메라가 나무에 가리지 않게 합니다 */
+        const dx = x - CIN.x,
+          dz = z - CIN.z,
+          s = Math.sin(CIN.rot),
+          c = Math.cos(CIN.rot),
+          a = dx * s + dz * c;
+        return a > 0 && a < 23 && Math.abs(dx * c - dz * s) < 5.5;
+      };
+      const inClearZone = (x, z) => inPhotoZone(x, z) || inCinemaZone(x, z);
+      const VIDS = {
+        list: [],
+        i: 0,
+        el: null,
+        tex: null,
+        card: null,
+        face: null,
+        ov: null,
+        shownAt: 0,
+        near: false,
+        open: false,
+        music: false,
+        thumbs: {},
+      };
+      /* 유튜브 주소에서 영상 번호(11자리)를 꺼냅니다. */
+      function ytId(u) {
+        if (typeof u !== "string") return "";
+        const m =
+          u.match(
+            /(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/|v\/))([A-Za-z0-9_-]{11})/,
+          ) || u.match(/^([A-Za-z0-9_-]{11})$/);
+        return m ? m[1] : "";
+      }
+      async function loadVideos(cfgList) {
+        const list = [];
+        try {
+          const r = await fetch("videos.json", { cache: "no-cache" });
+          if (r.ok) {
+            const j = await r.json();
+            for (const v of Array.isArray(j.videos) ? j.videos : []) {
+              const src = safeUrl(v && v.src);
+              if (src) list.push({ type: "file", src, title: cleanText(v.title, 60) || "영상" });
+            }
+          }
+        } catch (e) {}
+        for (const v of Array.isArray(cfgList) ? cfgList : []) {
+          const url = typeof v === "string" ? v : v && v.url,
+            id = ytId(url);
+          if (id) list.push({ type: "yt", id, title: cleanText(v && v.title, 60) || "" });
+        }
+        VIDS.list = list.slice(0, 40);
+        VIDS.i = 0;
+        for (const it of VIDS.list)
+          if (it.type === "yt" && !it.title)
+            fetch(
+              "https://www.youtube.com/oembed?format=json&url=" +
+                encodeURIComponent("https://www.youtube.com/watch?v=" + it.id),
+            )
+              .then((r) => (r.ok ? r.json() : null))
+              .then((j) => {
+                it.title = cleanText(j && j.title, 60) || "유튜브 영상";
+                if (VIDS.list[VIDS.i] === it) drawCinCard();
+                if ($("cinOv").classList.contains("on")) renderCinList();
+              })
+              .catch(() => (it.title = "유튜브 영상"));
+        setCinItem(0);
+      }
+      function ytThumb(id, cb) {
+        if (VIDS.thumbs[id]) return cb(VIDS.thumbs[id]);
+        const tryLoad = (q, next) => {
+          const im = new Image();
+          im.crossOrigin = "anonymous";
+          im.onload = () => (im.naturalWidth > 200 ? ((VIDS.thumbs[id] = im), cb(im)) : next && next());
+          im.onerror = () => next && next();
+          im.src = `https://i.ytimg.com/vi/${id}/${q}.jpg`;
+        };
+        tryLoad("maxresdefault", () => tryLoad("hqdefault"));
+      }
+      function drawCinCardOn(g, w, h) {
+        const it = VIDS.list[VIDS.i];
+        const bg = g.createLinearGradient(0, 0, w, h);
+        bg.addColorStop(0, "#1b2640");
+        bg.addColorStop(1, "#0d111c");
+        g.fillStyle = bg;
+        g.fillRect(0, 0, w, h);
+        const im = it && it.type === "yt" ? VIDS.thumbs[it.id] : null;
+        if (im) {
+          /* 16:9 로 가운데를 잘라 꽉 채웁니다 (hqdefault 의 위아래 검은 띠 제거) */
+          const iw = im.naturalWidth,
+            ih = im.naturalHeight,
+            sh = Math.min(ih, (iw * 9) / 16),
+            sy = (ih - sh) / 2;
+          g.drawImage(im, 0, sy, iw, sh, 0, 0, w, h);
+          const gr = g.createLinearGradient(0, h * 0.45, 0, h);
+          gr.addColorStop(0, "rgba(0,0,0,0)");
+          gr.addColorStop(1, "rgba(0,0,0,.78)");
+          g.fillStyle = gr;
+          g.fillRect(0, 0, w, h);
+        }
+        g.textAlign = "center";
+        g.textBaseline = "middle";
+        if (!it) {
+          g.fillStyle = "#e8c470";
+          g.font = '700 34px "Gowun Dodum",sans-serif';
+          g.fillText("영상 마당", w / 2, h * 0.36);
+          g.fillStyle = "#fff";
+          g.font = '700 64px "Gowun Batang",serif';
+          g.fillText("곧 영상을 틀어 드려요", w / 2, h * 0.52);
+          return;
+        }
+        g.fillStyle = "rgba(255,255,255,.95)";
+        g.beginPath();
+        g.arc(w / 2, h * 0.42, 62, 0, 7);
+        g.fill();
+        g.fillStyle = "#c0392b";
+        g.beginPath();
+        g.moveTo(w / 2 - 20, h * 0.42 - 32);
+        g.lineTo(w / 2 + 34, h * 0.42);
+        g.lineTo(w / 2 - 20, h * 0.42 + 32);
+        g.closePath();
+        g.fill();
+        g.fillStyle = "#fff";
+        g.font = '700 46px "Gowun Batang",serif';
+        g.fillText(fitText(g, it.title || "유튜브 영상", w - 120), w / 2, h * 0.75);
+        g.fillStyle = "rgba(255,255,255,.85)";
+        g.font = '400 26px "Gowun Dodum",sans-serif';
+        g.fillText("가까이 와서 ‘영상 보기’를 누르면 크게 볼 수 있어요", w / 2, h * 0.87);
+      }
+      function drawCinCard() {
+        if (VIDS.card) VIDS.card.userData.redraw(drawCinCardOn);
+      }
+      /* 화면 위 글자층: 제목(처음 몇 초)과 순서 */
+      function drawCinOv(g, w, h) {
+        g.clearRect(0, 0, w, h);
+        const it = VIDS.list[VIDS.i];
+        if (!it || it.type !== "file" || VIDS.face.material.map !== VIDS.tex) return;
+        if (performance.now() - VIDS.shownAt > 9000) return;
+        const gr = g.createLinearGradient(0, h * 0.7, 0, h);
+        gr.addColorStop(0, "rgba(0,0,0,0)");
+        gr.addColorStop(1, "rgba(0,0,0,.7)");
+        g.fillStyle = gr;
+        g.fillRect(0, h * 0.7, w, h * 0.3);
+        g.textAlign = "left";
+        g.textBaseline = "middle";
+        g.fillStyle = "#fff";
+        g.font = '700 40px "Gowun Batang",serif';
+        g.fillText(fitText(g, "▶ " + it.title, w - 80), 40, h * 0.86);
+        g.textAlign = "right";
+        g.font = '400 24px "Gowun Dodum",sans-serif';
+        g.fillStyle = "rgba(255,255,255,.85)";
+        g.fillText(`${VIDS.i + 1} / ${VIDS.list.length}`, w - 40, h * 0.07);
+      }
+      function cinVideo() {
+        if (VIDS.el) return VIDS.el;
+        const v = document.createElement("video");
+        v.muted = true;
+        v.playsInline = true;
+        v.setAttribute("playsinline", "");
+        v.setAttribute("muted", "");
+        v.preload = "metadata";
+        v.addEventListener("ended", () => setCinItem(VIDS.i + 1));
+        v.addEventListener("error", () => {
+          const it = VIDS.list[VIDS.i];
+          if (it) it.bad = true;
+          if (VIDS.list.some((x) => !x.bad)) setCinItem(VIDS.i + 1);
+        });
+        /* 첫 장면이 준비되면 안내 카드에서 영상으로 바꿉니다 (그전에는 검은 화면 대신 제목 카드) */
+        v.addEventListener("loadeddata", () => {
+          const it = VIDS.list[VIDS.i];
+          if (it && it.type === "file" && VIDS.face && VIDS.face.material.map !== VIDS.tex) {
+            VIDS.face.material.map = VIDS.tex;
+            VIDS.face.material.needsUpdate = true;
+            VIDS.shownAt = performance.now(); /* 제목 자막은 영상이 보이기 시작할 때부터 */
+          }
+        });
+        VIDS.el = v;
+        VIDS.tex = new THREE.VideoTexture(v);
+        VIDS.tex.colorSpace = THREE.SRGBColorSpace;
+        return v;
+      }
+      function setCinItem(i) {
+        const n = VIDS.list.length;
+        if (!VIDS.face) return;
+        if (!n) {
+          VIDS.face.material.map = VIDS.card;
+          VIDS.face.material.needsUpdate = true;
+          drawCinCard();
+          return;
+        }
+        for (let k = 0; k < n; k++) {
+          const j = (((i + k) % n) + n) % n;
+          if (!VIDS.list[j].bad) {
+            i = j;
+            break;
+          }
+        }
+        VIDS.i = i;
+        VIDS.shownAt = performance.now();
+        const it = VIDS.list[i];
+        if (it.type === "file") {
+          const v = cinVideo();
+          VIDS.face.material.map = VIDS.card;
+          drawCinCard();
+          v.src = it.src;
+          if (VIDS.near && !VIDS.open) v.play().catch(() => {});
+        } else {
+          if (VIDS.el) VIDS.el.pause();
+          VIDS.face.material.map = VIDS.card;
+          drawCinCard();
+          ytThumb(it.id, () => VIDS.list[VIDS.i] === it && drawCinCard());
+        }
+        VIDS.face.material.needsUpdate = true;
+        VIDS.ov.userData.redraw(drawCinOv);
+      }
+      function buildCinema() {
+        /* 바닥과 스크린 */
+        const pave = new THREE.Mesh(new THREE.CircleGeometry(6.8, 40).rotateX(-Math.PI / 2), M.pave);
+        pave.position.set(-26.2, 0.03, 8.0);
+        pave.receiveShadow = true;
+        scene.add(pave);
+        const G = new THREE.Group();
+        G.position.set(CIN.x, 0, CIN.z);
+        G.rotation.y = CIN.rot;
+        scene.add(G);
+        const dark = new THREE.MeshStandardMaterial({ color: 0x17181f, roughness: 0.55, metalness: 0.3 });
+        const W = 10,
+          H = 5.625,
+          y0 = 1.55,
+          cy = y0 + H / 2;
+        const bez = box(W + 0.5, H + 0.5, 0.34, dark, 0, cy, -0.2, G);
+        OCC.push(bez);
+        for (const s of [-1, 1]) {
+          OCC.push(
+            box(0.42, cy + H / 2 + 0.9, 0.42, M.iron, s * (W / 2 + 0.5), (cy + H / 2 + 0.9) / 2, -0.35, G),
+          );
+          /* 스피커 */
+          box(0.9, 1.7, 0.8, dark, s * (W / 2 + 1.35), 0.85, 0.3, G);
+          for (const yy of [0.55, 1.25]) {
+            const cone = add(
+              new THREE.Mesh(new THREE.CircleGeometry(yy > 1 ? 0.2 : 0.3, 18), M.iron),
+              G,
+              false,
+              false,
+            );
+            cone.position.set(s * (W / 2 + 1.35), yy, 0.71);
+          }
+        }
+        box(W + 1.2, 0.3, 2.4, M.stoneD, 0, 0.15, 0.5, G);
+        const head = cTex(1024, 96, (g, w, h) => {
+          g.fillStyle = "#17181f";
+          g.fillRect(0, 0, w, h);
+          g.textAlign = "center";
+          g.textBaseline = "middle";
+          g.fillStyle = "#e8c470";
+          g.font = '700 52px "Gowun Batang",serif';
+          g.fillText("영상 마당", w / 2, h / 2 + 2);
+        });
+        const hb = add(
+          new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.4), signMat(head, 0.2, 0.9)),
+          G,
+          false,
+          false,
+        );
+        hb.position.set(0, y0 + H + 0.25, -0.02);
+        VIDS.card = cTex(1024, 576, drawCinCardOn);
+        VIDS.face = add(
+          new THREE.Mesh(
+            new THREE.PlaneGeometry(W, H),
+            new THREE.MeshBasicMaterial({ map: VIDS.card, toneMapped: false }),
+          ),
+          G,
+          false,
+          false,
+        );
+        VIDS.face.position.set(0, cy, -0.02);
+        VIDS.ov = cTex(1024, 576, drawCinOv);
+        const ov = add(
+          new THREE.Mesh(
+            new THREE.PlaneGeometry(W, H),
+            new THREE.MeshBasicMaterial({
+              map: VIDS.ov,
+              transparent: true,
+              depthWrite: false,
+              toneMapped: false,
+            }),
+          ),
+          G,
+          false,
+          false,
+        );
+        ov.position.set(0, cy, -0.01);
+        /* 부딪힘: 스크린과 무대 */
+        const ax = Math.cos(CIN.rot),
+          az = -Math.sin(CIN.rot),
+          fx = Math.sin(CIN.rot),
+          fz = Math.cos(CIN.rot);
+        for (let t = -7; t <= 7; t += 0.9)
+          for (const d of [-0.3, 0.6, 1.4]) circ(CIN.x + ax * t + fx * d, CIN.z + az * t + fz * d, 0.5);
+        /* 벤치 세 개: 스크린을 바라보게 */
+        const brot = CIN.rot + Math.PI;
+        for (const o of [-2.6, 0, 2.6]) {
+          const bx = CIN.ax - fx * 0.6 + ax * o,
+            bz = CIN.az - fz * 0.6 + az * o;
+          bench(bx, bz, brot);
+        }
+        lampPost(-27.5, 14.6); /* 시야 가운데를 막지 않도록 관람석 옆에 둡니다 */
+        addIt({
+          k: "cinema",
+          x: (CIN.x + CIN.ax) / 2,
+          z: (CIN.z + CIN.az) / 2,
+          r: 6.2,
+          label: () => "영상 보기",
+          act: openCinema,
+          meshes: [VIDS.face, ov, bez],
+        });
+      }
+      /* 매 프레임: 가까이 있을 때만 영상 재생 */
+      function updateCinema(now) {
+        if (!VIDS.face) return;
+        const near = !document.hidden && Math.hypot(me.x - CIN.ax, me.z - CIN.az) < 48;
+        const it = VIDS.list[VIDS.i];
+        if (near !== VIDS.near) {
+          VIDS.near = near;
+          if (it && it.type === "file" && VIDS.el)
+            near && !VIDS.open ? VIDS.el.play().catch(() => {}) : VIDS.el.pause();
+        }
+        if (!it) return;
+        if (it.type === "yt" && VIDS.list.length > 1 && now - VIDS.shownAt > 20000 && !VIDS.open)
+          setCinItem(VIDS.i + 1);
+        if (it.type === "file" && now - VIDS.shownAt < 9500 && ((now / 500) | 0) !== VIDS.ovTick) {
+          VIDS.ovTick = (now / 500) | 0;
+          VIDS.ov.userData.redraw(drawCinOv);
+        }
+      }
+      /* 크게 보기 창 */
+      function cinPlay(i) {
+        const it = VIDS.list[i],
+          box = $("cinPlayer");
+        if (!it) return;
+        box.textContent = "";
+        $("cinT").textContent = it.title || "유튜브 영상";
+        $("cinYt").hidden = it.type !== "yt";
+        if (it.type === "yt") {
+          $("cinYtA").href = "https://www.youtube.com/watch?v=" + it.id;
+          const f = document.createElement("iframe");
+          f.src = `https://www.youtube-nocookie.com/embed/${it.id}?autoplay=1&rel=0&playsinline=1`;
+          f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+          f.allowFullscreen = true;
+          f.title = it.title || "유튜브 영상";
+          box.appendChild(f);
+        } else {
+          const v = document.createElement("video");
+          v.src = it.src;
+          v.controls = true;
+          v.playsInline = true;
+          v.autoplay = true;
+          if (VIDS.el && i === VIDS.i && VIDS.el.currentTime > 1) v.currentTime = VIDS.el.currentTime;
+          box.appendChild(v);
+          v.play().catch(() => {});
+        }
+        VIDS.pick = i;
+        renderCinList();
+      }
+      function renderCinList() {
+        const L = $("cinList");
+        L.textContent = "";
+        VIDS.list.forEach((it, i) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "cinItem" + (i === VIDS.pick ? " on" : "");
+          const th = document.createElement("span");
+          th.className = "th";
+          if (it.type === "yt")
+            th.style.backgroundImage = `url("https://i.ytimg.com/vi/${it.id}/mqdefault.jpg")`;
+          else th.textContent = "▶";
+          const t = document.createElement("span");
+          t.className = "tt";
+          t.textContent = it.title || "유튜브 영상";
+          const k = document.createElement("small");
+          k.textContent = it.type === "yt" ? "유튜브" : "영상 파일";
+          b.append(th, t, k);
+          b.onclick = () => cinPlay(i);
+          L.appendChild(b);
+        });
+      }
+      function openCinema() {
+        if (!VIDS.list.length) {
+          toast("곧 영상을 틀어 드릴게요");
+          return;
+        }
+        VIDS.open = true;
+        if (VIDS.el) VIDS.el.pause();
+        VIDS.music = AU.on;
+        if (AU.on) setSound(false);
+        openOv("cinOv");
+        cinPlay(VIDS.i);
+      }
+      function afterCinema() {
+        $("cinPlayer").textContent = "";
+        VIDS.open = false;
+        const it = VIDS.list[VIDS.i];
+        if (it && it.type === "file" && VIDS.near && VIDS.el) VIDS.el.play().catch(() => {});
+        if (VIDS.music) setSound(true);
+        VIDS.music = false;
+      }
+
       /* ===== 나무 · 풀 ===== */
       const TREES = [];
       function freeSpot(x, z, m) {
@@ -6252,7 +6764,8 @@
           if (!freeSpot(x, z, 0)) continue;
           const t = { x, z, s: 0.8 + R() * 0.6, pine: R() < 0.3, c: R(), inner };
           n++;
-          if (inPhotoZone(x, z)) continue; /* 포토존 자리는 비워 둡니다 (다른 나무 자리는 그대로) */
+          if (inClearZone(x, z))
+            continue; /* 포토존 · 영상 마당 자리는 비워 둡니다 (다른 나무 자리는 그대로) */
           TREES.push(t);
         }
         const trunks = new THREE.InstancedMesh(
@@ -6347,7 +6860,7 @@
           q.setFromEuler(new THREE.Euler(R(), R() * 6, 0));
           mm.compose(v.set(x, s * 0.5, z), q, sc.set(s * 1.3, s, s * 1.2));
           cc.setHSL(0.2 + R() * 0.08, 0.35, 0.3 + R() * 0.1);
-          if (inPhotoZone(x, z)) continue;
+          if (inClearZone(x, z)) continue;
           bu.setMatrixAt(k, mm);
           bu.setColorAt(k++, cc);
         }
@@ -8114,6 +8627,7 @@
       function closeOv(o) {
         o.classList.remove("on");
         if (o.id === "wOv") afterWork();
+        if (o.id === "cinOv") afterCinema();
         if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
       }
       document.querySelectorAll(".ov").forEach((o) =>
@@ -8121,7 +8635,7 @@
           if (e.target === o || e.target.closest("[data-close]")) closeOv(o);
         }),
       );
-      function teleport(x, z, rot) {
+      function teleport(x, z, rot, pitch) {
         const f = $("fade");
         f.classList.add("on");
         setTimeout(
@@ -8139,6 +8653,7 @@
               me.rot = rot;
               camS.yaw = wrapA(rot + Math.PI);
             }
+            if (pitch != null) camS.pitch = pitch;
             camS.tx = me.x;
             camS.tz = me.z;
             camS.ty = me.y + 1.05;
@@ -8321,6 +8836,7 @@
           CFG.sub = cleanText(cfg.sub, 60) || CFG.sub;
           if (cfg.photoTheme === "basic" || cfg.photoTheme === "yearend") CFG.photoTheme = cfg.photoTheme;
           loadSongs();
+          loadVideos(cfg.videos);
           if (Array.isArray(cfg.photoText))
             CFG.photoText = CFG.photoText.map((d, i) =>
               cfg.photoText[i] === undefined ? d : cleanText(cfg.photoText[i], 30),
@@ -8427,6 +8943,21 @@
         rr(MUS.x0, MUS.zc0, MUS.x1, MUS.zc1, "#c9bfae");
         rr(14, -17, 28, 1, "#d8d0c0");
         rr(25, 5.6, 41, 22.2, "#e3d6bc");
+        circle(-26.2, 8, 6.8, "#e3d6bc");
+        {
+          const ax = Math.cos(CIN.rot) * 5.2,
+            az = -Math.sin(CIN.rot) * 5.2,
+            [p1, q1] = P(CIN.x - ax, CIN.z - az),
+            [p2, q2] = P(CIN.x + ax, CIN.z + az);
+          g.strokeStyle = "#1d1f27";
+          g.lineWidth = 0.7 * S;
+          g.lineCap = "butt";
+          g.beginPath();
+          g.moveTo(p1, q1);
+          g.lineTo(p2, q2);
+          g.stroke();
+          g.lineCap = "round";
+        }
         rr(28.4, 8.4, 37.6, 8.8, "#8a6a3a");
         rr(28.8, 9.4, 37.2, 13.7, "#b04545");
         g.textAlign = "center";
@@ -8531,7 +9062,7 @@
           teleport(h.entry[0], h.entry[1], h.entryRot);
         } else {
           const p = PLACES[+b.dataset.p];
-          teleport(p.x, p.z, p.r);
+          teleport(p.x, p.z, p.r, p.pitch);
         }
       };
       mapC.onclick = (e) => {
@@ -9587,6 +10118,7 @@
         cafe: [15, 29.5, 5.5],
         pond: [-15, 30, 7],
         photo: [33, 13.5, 7],
+        cinema: [-26.4, 8, 7],
       };
       function areaAt(x, z) {
         const zb = zoneAt(x, z);
@@ -9697,6 +10229,7 @@
         }
         updParts(dt);
         updatePhoto(now);
+        updateCinema(now);
         renderer.render(scene, camera);
         frames++;
         fpsT += dt;
@@ -9746,6 +10279,7 @@
         buildTrees();
         buildGuides();
         buildPhotoZone();
+        buildCinema();
         progress(0.74, "전시실에 걸 사진을 고르는 중이에요");
         await nextFrame();
         bases();
@@ -9791,6 +10325,8 @@
             closeProf,
             enter: enterVillage,
             songs: SONGS,
+            vids: VIDS,
+            openCinema,
             openChat,
             sendChat,
             setLook,
