@@ -72,21 +72,8 @@ async function main() {
     try { await fs.copyFile(path.join(ROOT, f), path.join(OUT, f)); }
     catch { console.warn(`! ${f} 파일이 없어요`); }
   }
-  // 찬양: music 폴더의 소리 파일을 옮기고, 파일 이름 순서대로 music.json 목록을 만듭니다.
-  const songs = [];
-  try {
-    const files = (await fs.readdir(path.join(ROOT, 'music')))
-      .filter((f) => /\.(mp3|m4a|aac|ogg)$/i.test(f))
-      .sort((a, b) => a.localeCompare(b, 'ko', { numeric: true }));
-    if (files.length) await fs.mkdir(path.join(OUT, 'music'), { recursive: true });
-    for (const f of files) {
-      await fs.copyFile(path.join(ROOT, 'music', f), path.join(OUT, 'music', f));
-      const title = f.replace(/\.[^.]+$/, '').replace(/^\d+[\s._-]*/, '').replace(/[_]+/g, ' ').trim();
-      songs.push({ src: 'music/' + encodeURIComponent(f), title: title || f });
-    }
-  } catch {}
-  await fs.writeFile(path.join(OUT, 'music.json'), JSON.stringify({ songs }, null, 1));
   // 영상 마당: videos 폴더의 영상 파일을 옮기고, 파일 이름 순서대로 videos.json 목록을 만듭니다.
+  // '찬양 듣기'를 켜면 이 영상들의 소리가 들려요. (영상 파일이 없으면 잔잔한 화음)
   const videos = [];
   try {
     const files = (await fs.readdir(path.join(ROOT, 'videos')))
@@ -100,8 +87,7 @@ async function main() {
     }
   } catch {}
   await fs.writeFile(path.join(OUT, 'videos.json'), JSON.stringify({ videos }, null, 1));
-  console.log(videos.length ? `영상 ${videos.length}개: ` + videos.map((x) => x.title).join(', ') : '영상 파일 없음');
-  console.log(songs.length ? `찬양 ${songs.length}곡: ` + songs.map((x) => x.title).join(', ') : '찬양 mp3 없음 → 기본 화음을 들려줘요');
+  console.log(videos.length ? `영상 ${videos.length}개: ` + videos.map((x) => x.title).join(', ') : '영상 파일 없음 → 찬양 듣기는 잔잔한 화음을 들려줘요');
   const sections = Array.from({ length: 7 }, () => ({ photos: [] }));
   let dirs = [];
   try { dirs = await fs.readdir(SRC, { withFileTypes: true }); } catch { console.warn('! photos 폴더가 없어요'); }
