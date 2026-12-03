@@ -89,6 +89,27 @@
         pointer-events: none;
         overflow: hidden;
       }
+      #ytLayer {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+      }
+      #ytLayer .ytBox {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 640px;
+        height: 360px;
+        transform-origin: 0 0;
+        background: #000;
+      }
+      #ytLayer iframe {
+        display: block;
+        width: 100%;
+        height: 100%;
+        border: 0;
+      }
       .tag {
         position: absolute;
         left: 0;
@@ -2724,8 +2745,10 @@
       const renderer = new THREE.WebGLRenderer({
         canvas,
         antialias: true,
+        alpha: true /* 영상 마당 스크린 자리만 투명하게 뚫어 뒤의 유튜브 플레이어를 보여 줍니다 */,
         powerPreference: "high-performance",
       });
+      renderer.setClearColor(0x000000, 1);
       renderer.setPixelRatio(Math.min(devicePixelRatio || 1, isTouch ? 1.6 : 2));
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -6388,7 +6411,7 @@
         }
         VIDS.list = list.slice(0, 40);
         VIDS.i = 0;
-        if (AU.on) padSet(!cinHasFile()); /* 이미 '찬양 듣기'를 켰다면 화음 대신 영상 소리로 */
+        if (AU.on) padSet(!cinHasSound()); /* 이미 '찬양 듣기'를 켰다면 화음 대신 영상 소리로 */
         for (const it of VIDS.list)
           if (it.type === "yt" && !it.title)
             fetch(
@@ -6472,7 +6495,7 @@
       function drawCinOv(g, w, h) {
         g.clearRect(0, 0, w, h);
         const it = VIDS.list[VIDS.i];
-        if (!it || it.type !== "file" || VIDS.face.material.map !== VIDS.tex) return;
+        if (!it || it.type !== "file" || VIDS.faceMat.map !== VIDS.tex) return;
         if (performance.now() - VIDS.shownAt > 9000) return;
         const gr = g.createLinearGradient(0, h * 0.7, 0, h);
         gr.addColorStop(0, "rgba(0,0,0,0)");
@@ -6501,15 +6524,15 @@
         v.addEventListener("error", () => {
           const it = VIDS.list[VIDS.i];
           if (it) it.bad = true;
-          if (AU.on) padSet(!cinHasFile()); /* 들을 영상이 하나도 없으면 잔잔한 화음으로 */
+          if (AU.on) padSet(!cinHasSound()); /* 들을 영상이 하나도 없으면 잔잔한 화음으로 */
           if (VIDS.list.some((x) => !x.bad)) setCinItem(VIDS.i + 1);
         });
         /* 첫 장면이 준비되면 안내 카드에서 영상으로 바꿉니다 (그전에는 검은 화면 대신 제목 카드) */
         v.addEventListener("loadeddata", () => {
           const it = VIDS.list[VIDS.i];
-          if (it && it.type === "file" && VIDS.face && VIDS.face.material.map !== VIDS.tex) {
-            VIDS.face.material.map = VIDS.tex;
-            VIDS.face.material.needsUpdate = true;
+          if (it && it.type === "file" && VIDS.face && VIDS.faceMat.map !== VIDS.tex) {
+            VIDS.faceMat.map = VIDS.tex;
+            VIDS.faceMat.needsUpdate = true;
             VIDS.shownAt = performance.now(); /* 제목 자막은 영상이 보이기 시작할 때부터 */
           }
         });
@@ -6522,16 +6545,14 @@
         const n = VIDS.list.length;
         if (!VIDS.face) return;
         if (!n) {
-          VIDS.face.material.map = VIDS.card;
-          VIDS.face.material.needsUpdate = true;
+          VIDS.faceMat.map = VIDS.card;
+          VIDS.faceMat.needsUpdate = true;
           drawCinCard();
           return;
         }
-        /* '찬양 듣기'가 켜져 있으면 소리가 나는 영상 파일만 차례로 틉니다 (유튜브는 '영상 보기' 창에서) */
-        const fileOnly = AU.on && cinHasFile();
         for (let k = 0; k < n; k++) {
           const j = (((i + k) % n) + n) % n;
-          if (!VIDS.list[j].bad && !(fileOnly && VIDS.list[j].type !== "file")) {
+          if (!VIDS.list[j].bad) {
             i = j;
             break;
           }
@@ -6539,20 +6560,34 @@
         VIDS.i = i;
         VIDS.shownAt = performance.now();
         const it = VIDS.list[i];
+        if (it.bad) {
+          /* 틀 수 있는 영상이 하나도 없으면 안내 카드만 */
+          ytStop();
+          if (VIDS.el) VIDS.el.pause();
+          VIDS.want = false;
+          VIDS.faceMat.map = VIDS.card;
+          VIDS.faceMat.needsUpdate = true;
+          drawCinCard();
+          return;
+        }
         if (it.type === "file") {
+          ytStop();
           const v = cinVideo();
-          VIDS.face.material.map = VIDS.card;
+          VIDS.faceMat.map = VIDS.card;
           drawCinCard();
           v.src = it.src;
           cinSync(true);
           if (cinLoud()) toast(`♪ ${it.title}`);
         } else {
           if (VIDS.el) VIDS.el.pause();
-          VIDS.face.material.map = VIDS.card;
+          VIDS.want = false;
+          VIDS.faceMat.map = VIDS.card; /* 플레이어가 준비될 때까지는 미리보기 그림 */
           drawCinCard();
           ytThumb(it.id, () => VIDS.list[VIDS.i] === it && drawCinCard());
+          if (!VIDS.ytFail) ytLoad(it);
+          if (cinLoud()) toast(`♪ ${it.title || "유튜브 영상"}`);
         }
-        VIDS.face.material.needsUpdate = true;
+        VIDS.faceMat.needsUpdate = true;
         VIDS.ov.userData.redraw(drawCinOv);
       }
       function buildCinema() {
@@ -6606,15 +6641,16 @@
         );
         hb.position.set(0, y0 + H + 0.25, -0.02);
         VIDS.card = cTex(1024, 576, drawCinCardOn);
-        VIDS.face = add(
-          new THREE.Mesh(
-            new THREE.PlaneGeometry(W, H),
-            new THREE.MeshBasicMaterial({ map: VIDS.card, toneMapped: false }),
-          ),
-          G,
-          false,
-          false,
-        );
+        VIDS.faceMat = new THREE.MeshBasicMaterial({ map: VIDS.card, toneMapped: false });
+        /* 유튜브가 나오는 동안 스크린 자리를 투명하게 뚫는 재질 (앞에 선 양 · 벤치는 그대로 앞에 보여요) */
+        VIDS.holeMat = new THREE.MeshBasicMaterial({
+          color: 0x000000,
+          opacity: 0,
+          blending: THREE.NoBlending,
+          toneMapped: false,
+          fog: false,
+        });
+        VIDS.face = add(new THREE.Mesh(new THREE.PlaneGeometry(W, H), VIDS.faceMat), G, false, false);
         VIDS.face.position.set(0, cy, -0.02);
         VIDS.ov = cTex(1024, 576, drawCinOv);
         const ov = add(
@@ -6663,15 +6699,270 @@
         if (!VIDS.face) return;
         VIDS.near = !document.hidden && Math.hypot(me.x - CIN.ax, me.z - CIN.az) < 48;
         const it = VIDS.list[VIDS.i];
+        ytPlace();
         if (!it) return;
-        if (it.type === "yt" && !VIDS.open && AU.on && cinHasFile()) setCinItem(VIDS.i + 1);
-        else if (it.type === "yt" && VIDS.list.length > 1 && now - VIDS.shownAt > 20000 && !VIDS.open)
+        /* 유튜브 플레이어를 불러오지 못했을 때만 미리보기 그림을 20초씩 넘겨 보여 줍니다 */
+        if (
+          it.type === "yt" &&
+          VIDS.ytFail &&
+          VIDS.list.length > 1 &&
+          now - VIDS.shownAt > 20000 &&
+          !VIDS.open
+        )
           setCinItem(VIDS.i + 1);
         cinSync();
         if (it.type === "file" && now - VIDS.shownAt < 9500 && ((now / 500) | 0) !== VIDS.ovTick) {
           VIDS.ovTick = (now / 500) | 0;
           VIDS.ov.userData.redraw(drawCinOv);
         }
+      }
+      /* ===== 유튜브를 스크린에서 바로 틀기 =====
+         유튜브 영상은 3D 그림(텍스처)으로 쓸 수 없어서, 실제 유튜브 플레이어를 3D 화면 뒤에 두고
+         매 프레임 스크린 네 모서리에 맞게 원근 변환(matrix3d)으로 맞춘 뒤, 스크린 자리만 투명하게 뚫어 보여 줍니다.
+         링크를 여러 개 넣으면 한 영상이 끝날 때 다음 영상으로 넘어가고, 마지막 다음에는 처음으로 돌아갑니다. */
+      const YT_W = 640,
+        YT_H = 360;
+      const YTP = {
+        api: null,
+        p: null,
+        ready: false,
+        id: null,
+        started: false,
+        muted: true,
+        vol: -1,
+        want: null,
+      };
+      function ytApi() {
+        if (YTP.api) return YTP.api;
+        YTP.api = new Promise((res, rej) => {
+          if (window.YT && window.YT.Player) return res(window.YT);
+          const prev = window.onYouTubeIframeAPIReady;
+          window.onYouTubeIframeAPIReady = () => {
+            try {
+              if (prev) prev();
+            } catch (e) {}
+            res(window.YT);
+          };
+          const sc = document.createElement("script");
+          sc.src = "https://www.youtube.com/iframe_api";
+          sc.async = true;
+          sc.onerror = () => rej(new Error("yt"));
+          document.head.appendChild(sc);
+          setTimeout(() => rej(new Error("yt timeout")), 20000);
+        });
+        return YTP.api;
+      }
+      function ytFailed() {
+        VIDS.ytFail = true; /* 유튜브를 못 부르면 예전처럼 미리보기 그림만 넘겨 보여 줍니다 */
+        if (AU.on) padSet(!cinHasSound());
+      }
+      function ytLoad(it) {
+        YTP.id = it.id;
+        YTP.started = false;
+        YTP.want = null;
+        if (!YTP.box) {
+          const L = document.createElement("div");
+          L.id = "ytLayer";
+          L.setAttribute("aria-hidden", "true");
+          YTP.box = document.createElement("div");
+          YTP.box.className = "ytBox";
+          const slot = document.createElement("div");
+          YTP.box.appendChild(slot);
+          L.appendChild(YTP.box);
+          canvas.parentNode.insertBefore(L, canvas); /* 3D 화면 뒤에 둡니다 */
+          ytApi()
+            .then((YT) => {
+              const first = YTP.id;
+              YTP.p = new YT.Player(slot, {
+                host: "https://www.youtube-nocookie.com",
+                width: YT_W,
+                height: YT_H,
+                videoId: first || undefined,
+                playerVars: {
+                  autoplay: 0,
+                  mute: 1,
+                  controls: 0,
+                  playsinline: 1,
+                  rel: 0,
+                  fs: 0,
+                  disablekb: 1,
+                  iv_load_policy: 3,
+                  modestbranding: 1,
+                  origin: location.origin,
+                },
+                events: {
+                  onReady: () => {
+                    YTP.ready = true;
+                    YTP.loaded = first;
+                    try {
+                      const f = YTP.p.getIframe();
+                      f.tabIndex = -1;
+                      f.title = "영상 마당 스크린";
+                    } catch (e) {}
+                    const cur = VIDS.list[VIDS.i];
+                    if (cur && cur.type === "yt" && cur.id !== YTP.loaded) ytLoad(cur);
+                    else cinSync(true);
+                  },
+                  onStateChange: (e) => ytState(e.data),
+                  onError: (e) => ytError(e.data),
+                },
+              });
+            })
+            .catch(ytFailed);
+          return;
+        }
+        if (!YTP.ready) return; /* 준비되면 onReady 에서 지금 차례의 영상을 불러요 */
+        YTP.loaded = it.id;
+        YTP.want = null;
+        try {
+          YTP.p.cueVideoById(it.id);
+        } catch (e) {}
+        cinSync(true);
+      }
+      function ytStop() {
+        YTP.id = null;
+        YTP.started = false;
+        YTP.want = null;
+        if (YTP.ready)
+          try {
+            YTP.p.stopVideo();
+          } catch (e) {}
+      }
+      function ytState(st) {
+        const it = VIDS.list[VIDS.i];
+        if (!it || it.type !== "yt" || it.id !== YTP.id) return;
+        if (st === 1) YTP.started = true;
+        if (st === 0) setCinItem(VIDS.i + 1); /* 끝나면 다음 영상 */
+      }
+      function ytError() {
+        /* 삭제 · 비공개 · 퍼가기 금지 영상은 건너뜁니다 */
+        const it = VIDS.list[VIDS.i];
+        if (!it || it.type !== "yt" || it.id !== YTP.id) return;
+        it.bad = true;
+        YTP.started = false;
+        if (AU.on) padSet(!cinHasSound());
+        if (VIDS.list.some((x) => !x.bad)) setCinItem(VIDS.i + 1);
+        else ytStop();
+      }
+      function ytSync(force) {
+        if (!YTP.ready || YTP.id !== YTP.loaded) return;
+        const p = YTP.p,
+          loud = cinLoud() && !YTP.blocked;
+        try {
+          if (loud) {
+            if (YTP.muted) {
+              p.unMute();
+              YTP.muted = false;
+              /* 브라우저가 소리를 막으면 소리 없이라도 계속 틉니다 */
+              clearTimeout(YTP.chk);
+              YTP.chk = setTimeout(() => {
+                try {
+                  if (AU.on && !YTP.muted && YTP.want && (p.isMuted() || p.getPlayerState() === 2)) {
+                    YTP.blocked = true;
+                    p.mute();
+                    YTP.muted = true;
+                    p.playVideo();
+                    toast("유튜브 소리는 ‘영상 보기’를 눌러 들어 주세요");
+                  }
+                } catch (e) {}
+              }, 1500);
+            }
+            const vol = Math.round(cinVol() * 100);
+            if (Math.abs(vol - YTP.vol) >= 3) {
+              p.setVolume(vol);
+              YTP.vol = vol;
+            }
+          } else if (!YTP.muted) {
+            p.mute();
+            YTP.muted = true;
+          }
+          const want = !VIDS.open && (loud || VIDS.near);
+          if (want !== YTP.want || (force && want)) {
+            YTP.want = want;
+            want ? p.playVideo() : p.pauseVideo();
+          }
+        } catch (e) {}
+      }
+      /* 스크린 네 모서리를 화면 좌표로 옮겨, 플레이어를 그 사각형에 꼭 맞게 원근 변환합니다 */
+      const YC = [
+          [-0.505, 0.505],
+          [0.505, 0.505],
+          [0.505, -0.505],
+          [-0.505, -0.505],
+        ].map(([x, y]) => new THREE.Vector3(x, y, 0)),
+        ycV = new THREE.Vector3(),
+        ycN = new THREE.Vector3(),
+        ycP = [0, 0, 0, 0, 0, 0, 0, 0];
+      function ytPlace() {
+        const it = VIDS.list[VIDS.i];
+        let ok = !!(YTP.box && it && it.type === "yt" && YTP.started && YTP.id === it.id && !VIDS.open);
+        if (ok) {
+          const f = VIDS.face,
+            pw = f.geometry.parameters.width,
+            ph = f.geometry.parameters.height,
+            cw = canvas.clientWidth,
+            ch = canvas.clientHeight;
+          camera.updateMatrixWorld();
+          f.updateWorldMatrix(true, false);
+          f.getWorldDirection(ycN);
+          ycV.setFromMatrixPosition(f.matrixWorld);
+          ok = ycN.dot(ycV.subVectors(camera.position, ycV)) > 0; /* 스크린 앞쪽에서 볼 때만 */
+          for (let k = 0; ok && k < 4; k++) {
+            ycV.set(YC[k].x * pw, YC[k].y * ph, 0).applyMatrix4(f.matrixWorld);
+            ycV.applyMatrix4(camera.matrixWorldInverse);
+            if (ycV.z > -0.05) ok = false; /* 모서리가 카메라 뒤로 가면 미리보기 그림으로 */
+            ycV.applyMatrix4(camera.projectionMatrix);
+            ycP[k * 2] = ((ycV.x + 1) / 2) * cw;
+            ycP[k * 2 + 1] = ((1 - ycV.y) / 2) * ch;
+          }
+          if (ok) {
+            /* 단위 사각형 → 네 점 사영 변환 (Heckbert) */
+            const [x0, y0, x1, y1, x2, y2, x3, y3] = ycP,
+              dx1 = x1 - x2,
+              dx2 = x3 - x2,
+              dx3 = x0 - x1 + x2 - x3,
+              dy1 = y1 - y2,
+              dy2 = y3 - y2,
+              dy3 = y0 - y1 + y2 - y3,
+              den = dx1 * dy2 - dx2 * dy1;
+            if (Math.abs(den) < 1e-9) ok = false;
+            else {
+              const g = (dx3 * dy2 - dx2 * dy3) / den,
+                h = (dx1 * dy3 - dx3 * dy1) / den,
+                a = x1 - x0 + g * x1,
+                b = x3 - x0 + h * x3,
+                d = y1 - y0 + g * y1,
+                e = y3 - y0 + h * y3;
+              const m = [
+                a / YT_W,
+                d / YT_W,
+                0,
+                g / YT_W,
+                b / YT_H,
+                e / YT_H,
+                0,
+                h / YT_H,
+                0,
+                0,
+                1,
+                0,
+                x0,
+                y0,
+                0,
+                1,
+              ];
+              if (m.every(Number.isFinite)) {
+                const tf = `matrix3d(${m.join(",")})`;
+                if (tf !== YTP.tf) {
+                  YTP.tf = tf;
+                  YTP.box.style.transform = tf;
+                }
+              } else ok = false;
+            }
+          }
+        }
+        const mat = ok ? VIDS.holeMat : VIDS.faceMat;
+        if (VIDS.face && VIDS.face.material !== mat) VIDS.face.material = mat;
       }
       /* 크게 보기 창 */
       function cinPlay(i) {
@@ -6683,8 +6974,13 @@
         $("cinYt").hidden = it.type !== "yt";
         if (it.type === "yt") {
           $("cinYtA").href = "https://www.youtube.com/watch?v=" + it.id;
+          let start = 0;
+          try {
+            if (i === VIDS.i && YTP.ready && YTP.id === it.id)
+              start = Math.floor(YTP.p.getCurrentTime() || 0);
+          } catch (e) {}
           const f = document.createElement("iframe");
-          f.src = `https://www.youtube-nocookie.com/embed/${it.id}?autoplay=1&rel=0&playsinline=1`;
+          f.src = `https://www.youtube-nocookie.com/embed/${it.id}?autoplay=1&rel=0&playsinline=1&start=${start}`;
           f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
           f.allowFullscreen = true;
           f.title = it.title || "유튜브 영상";
@@ -8470,14 +8766,13 @@
           }
         AU.timer = setTimeout(chord, 7000);
       }
-      /* 찬양 듣기: 영상 마당 스크린에서 흐르는 영상(videos 폴더의 영상 파일)의 소리를 마을 어디서나 들려 줍니다.
-         스크린에 가까울수록 크게 들리고, 들을 영상 파일이 없으면 잔잔한 화음을 들려 줍니다.
-         (유튜브 영상은 화면 없이 소리만 따로 틀 수 없어서 '영상 보기' 창에서만 재생돼요) */
-      function cinHasFile() {
-        return VIDS.list.some((x) => x.type === "file" && !x.bad);
+      /* 찬양 듣기: 영상 마당 스크린에서 흐르는 영상(영상 파일 · 유튜브)의 소리를 마을 어디서나 들려 줍니다.
+         스크린에 가까울수록 크게 들리고, 틀 수 있는 영상이 없으면 잔잔한 화음을 들려 줍니다. */
+      function cinHasSound() {
+        return VIDS.list.some((x) => !x.bad && (x.type === "file" || !VIDS.ytFail));
       }
       function cinLoud() {
-        return AU.on && !VIDS.open && !VIDS.blocked && cinHasFile();
+        return AU.on && !VIDS.open && cinHasSound();
       }
       function cinVol() {
         const d = Math.hypot(me.x - CIN.ax, me.z - CIN.az);
@@ -8498,11 +8793,12 @@
       function cinSync(force) {
         const v = VIDS.el,
           it = VIDS.list[VIDS.i];
+        if (it && it.type === "yt") ytSync(force);
         if (!v || !it || it.type !== "file") {
           VIDS.want = false;
           return;
         }
-        const loud = cinLoud();
+        const loud = cinLoud() && !VIDS.blocked;
         if (v.muted !== !loud) v.muted = !loud;
         if (loud) {
           const vol = cinVol();
@@ -8529,7 +8825,7 @@
       }
       function setSound(on, quiet) {
         const c = ac();
-        if (!c && !cinHasFile()) {
+        if (!c && !cinHasSound()) {
           toast("이 브라우저에서는 소리를 낼 수 없어요");
           return;
         }
@@ -8537,16 +8833,13 @@
         $("bSound").setAttribute("aria-pressed", on);
         if (on) {
           VIDS.blocked = false;
+          YTP.blocked = false;
           if (c && c.resume) c.resume().catch(() => {});
         }
-        padSet(on && !cinHasFile());
+        padSet(on && !cinHasSound());
+        cinSync(true);
         const it = VIDS.list[VIDS.i];
-        if (on && cinHasFile() && !VIDS.open && (!it || it.type !== "file"))
-          setCinItem(VIDS.i + 1); /* 유튜브 미리보기 중이면 바로 다음 영상 파일로 */
-        else {
-          cinSync(true);
-          if (on && !quiet && cinLoud() && it) toast(`♪ 영상 마당 · ${it.title}`);
-        }
+        if (on && !quiet && cinLoud() && it) toast(`♪ 영상 마당 · ${it.title || "유튜브 영상"}`);
       }
       function tone(f, g, d, type = "sine", delay = 0) {
         const c = AU.c,
@@ -10346,6 +10639,7 @@
             vids: VIDS,
             AU,
             setSound,
+            setCinItem,
             openCinema,
             openChat,
             sendChat,
