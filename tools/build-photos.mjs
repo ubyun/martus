@@ -134,7 +134,8 @@ async function main() {
         const c = caps[f] || caps[f.replace(/\.[^.]+$/, '')] || {};
         sections[si].photos.push({
           src: full, thumb, w: info.width, h: info.height,
-          title: clip(c.title, 40) || clip(f.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '), 40),
+          // 제목: 파일 이름 그대로 (확장자만 빼고, 밑줄 _ 은 띄어쓰기로)
+          title: clip(c.title, 40) || clip(f.replace(/\.[^.]+$/, '').replace(/_+/g, ' '), 40),
           by: clip(c.by, 30), when: clip(c.when, 30), place: clip(c.place, 40),
           text: clip(c.text, 400), verse: clip(c.verse, 200), ref: clip(c.ref, 40),
           order: Number(c.order) || 0

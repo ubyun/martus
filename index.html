@@ -4717,7 +4717,7 @@
             sx: sl.x + sl.nx * 1.9,
             sz: sl.z + sl.nz * 1.9,
             srot: Math.atan2(-sl.nx, -sl.nz),
-            label: () => `작품 보기 · ${k + 1}. ${w.title}`,
+            label: () => `작품 보기 · ${w.title}`,
             act: () => openWork(h.i, k),
             meshes: [pm],
           });
@@ -4732,7 +4732,8 @@
         g.fillStyle = "#22273a";
         g.textAlign = "left";
         g.font = '700 26px "Gowun Batang",serif';
-        g.fillText(fitText(g, `${k + 1}. ${wk.title || ""}`, w - 24), 12, 32);
+        /* 제목은 파일 이름 그대로 (자동 번호는 붙이지 않아요) */
+        g.fillText(fitText(g, wk.title || "", w - 24), 12, 32);
         g.fillStyle = "#6b6e7a";
         g.font = '400 18px "Gowun Dodum",sans-serif';
         g.fillText(
@@ -9134,7 +9135,7 @@
               ? S.works
                   .map(
                     (w, k) =>
-                      `<button type="button" data-s="${si}" data-k="${k}"><img alt="" src="${esc(thumbOf(w))}"><b>${k + 1}. ${esc(w.title)}</b><span>${esc(w.by || "")}</span></button>`,
+                      `<button type="button" data-s="${si}" data-k="${k}"><img alt="" src="${esc(thumbOf(w))}"><b>${esc(w.title)}</b><span>${esc(w.by || "")}</span></button>`,
                   )
                   .join("")
               : '<p class="mute lsec">곧 사진이 걸릴 예정이에요.</p>'),
