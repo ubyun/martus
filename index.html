@@ -759,6 +759,52 @@
         border-radius: 12px;
         padding: 12px 14px;
       }
+      .gbList {
+        list-style: none;
+        padding: 0;
+        margin: 14px 0 0;
+        display: grid;
+        gap: 10px;
+      }
+      .gbList li {
+        background: var(--bg2);
+        border-radius: 12px;
+        padding: 12px 14px 12px 16px;
+        border-left: 5px solid var(--c, #c9a25e);
+      }
+      .gbList .gbHd {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        margin-bottom: 4px;
+      }
+      .gbList .gbHd b {
+        font-size: 16px;
+      }
+      .gbList .gbHd time {
+        margin-left: auto;
+        font-size: 13px;
+        color: var(--mute);
+        white-space: nowrap;
+      }
+      .gbList p {
+        margin: 0;
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+        font:
+          400 17px/1.6 "Gowun Batang",
+          serif;
+      }
+      #gbForm label {
+        display: block;
+        margin: 10px 0 4px;
+        font-size: 14px;
+        color: var(--mute);
+      }
+      #gbMore {
+        margin-top: 12px;
+        width: 100%;
+      }
       .notes p {
         margin: 0 0 4px;
         font:
@@ -1496,6 +1542,22 @@
           top: calc(max(12px, env(safe-area-inset-top)) + 60px);
         }
       }
+      /* 좁은 휴대폰: 위쪽 두 줄의 버튼이 겹치지 않도록 간격을 줄여요 */
+      @media (max-width: 440px) {
+        .ui {
+          gap: 2px;
+        }
+        .ib {
+          min-width: 38px;
+          padding: 0 8px;
+        }
+      }
+      @media (max-width: 375px) {
+        .ib {
+          min-width: 34px;
+          padding: 0 6px;
+        }
+      }
       @media (max-width: 400px) {
         .brand {
           display: none;
@@ -1577,6 +1639,17 @@
           />
         </svg>
         <span class="lbl">찬양 듣기</span>
+      </button>
+      <button class="ib" id="bGuest" type="button" aria-label="방명록">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linejoin="round"
+            d="M3 5.5c3-1.2 6-1 9 1 3-2 6-2.2 9-1V19c-3-1.2-6-1-9 1-3-2-6-2.2-9-1zM12 6.5V20"
+          />
+        </svg>
       </button>
       <button class="ib" id="bNight" type="button" aria-label="낮과 밤 바꾸기">
         <svg viewBox="0 0 24 24" aria-hidden="true" id="nIcon"></svg>
@@ -1873,6 +1946,8 @@
             종탑 왼편 큰 스크린에서 청년부 영상을 틀어 줘요 · 가까이 가서 ‘영상 보기’를 누르면 소리와 함께
             크게 봐요
           </span>
+          <kbd>방명록</kbd>
+          <span>입구 옆 책상이나 오른쪽 위 책 버튼 · 전시를 둘러본 마음을 한마디 남겨요</span>
           <kbd>찬양 듣기</kbd>
           <span>
             오른쪽 위 버튼 · 영상 마당에서 흐르는 영상의 노래가 마을 어디서나 들려요 (스크린에 가까울수록
@@ -1901,6 +1976,35 @@
         <p class="mute">
           사진과 글의 저작권은 각 작가에게 있습니다 · 성경 구절은 개역개정판에서 인용했습니다
         </p>
+      </div>
+    </div>
+    <div class="ov" id="gbOv" role="dialog" aria-modal="true" aria-labelledby="gbH">
+      <div class="sheet">
+        <div class="sh">
+          <h2 id="gbH">방명록</h2>
+          <button class="btn" type="button" data-close>닫기</button>
+        </div>
+        <p class="mute" id="gbInfo">
+          전시를 둘러본 마음을 한마디 남겨 주세요. 남긴 글은 다녀가는 모두에게 보여요.
+        </p>
+        <form id="gbForm">
+          <label for="gbName">이름</label>
+          <input id="gbName" maxlength="12" autocomplete="off" />
+          <label for="gbText">남길 말</label>
+          <textarea
+            id="gbText"
+            maxlength="200"
+            rows="3"
+            placeholder="전시를 보고 느낀 점, 함께한 사람들에게 응원의 한마디를 남겨 주세요"
+          ></textarea>
+          <div class="row">
+            <span class="mute" id="gbCount">0 / 200</span>
+            <button class="btn primary" type="submit" id="gbSubmit">남기기</button>
+          </div>
+        </form>
+        <p class="mute" id="gbSum" style="margin-top: 18px"></p>
+        <ul class="gbList" id="gbList"></ul>
+        <button class="btn" type="button" id="gbMore" hidden>이전 글 더 보기</button>
       </div>
     </div>
     <div class="ov" id="pOv" role="dialog" aria-modal="true" aria-labelledby="pH">
@@ -3340,6 +3444,7 @@
       const WORLD_R = 86;
       const PLACES = [
         { id: "gate", name: "입구", x: 0, z: 38.5, r: Math.PI, d: "처음 들어오는 문" },
+        { id: "guest", name: "방명록", x: 3.8, z: 37.2, r: 2.64, d: "한마디 남기기" },
         { id: "plaza", name: "빛의 마당", x: 0, z: 17.5, r: Math.PI, d: "빛의 나무와 벤치" },
         { id: "chapel", name: "예배당", x: 0, z: -12, r: Math.PI, d: "앉아서 기도하기" },
         { id: "gallery", name: "그해, 우리는", x: 21, z: -3, r: Math.PI, d: "7개 전시실 · 로비" },
@@ -6376,6 +6481,311 @@
         try {
           await navigator.share({ files: [f], title: `${CFG.title} 포토존` });
         } catch (e) {}
+      }
+
+      /* ===== 방명록 =====
+         입구 옆 책상의 방명록(또는 오른쪽 위 책 버튼)에 이름과 한마디를 남깁니다.
+         글은 Supabase 의 chapel_guestbook 테이블에 모이고(supabase.sql), 미디어팀이 대시보드에서 지울 수 있어요. */
+      const GB_POS = { x: 4.4, z: 36.0, rot: -0.5 };
+      const GB = { ok: null, list: [], count: 0, more: false, loading: false, tex: null, timer: 0 };
+      const GB_PAGE = 30;
+      function gbClean(t, n) {
+        return String(t || "")
+          .replace(/\r\n?/g, "\n")
+          .replace(
+            /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g,
+            "",
+          )
+          .replace(/[ \t]+/g, " ")
+          .replace(/ *\n */g, "\n")
+          .replace(/\n{3,}/g, "\n\n")
+          .trim()
+          .slice(0, n);
+      }
+      function gbDate(ms) {
+        const d = new Date(ms);
+        if (!ms || isNaN(d)) return "";
+        const now = new Date(),
+          p = (n) => String(n).padStart(2, "0"),
+          day = `${d.getMonth() + 1}월 ${d.getDate()}일 ${p(d.getHours())}:${p(d.getMinutes())}`;
+        return d.getFullYear() === now.getFullYear() ? day : `${d.getFullYear()}년 ${day}`;
+      }
+      async function gbInit() {
+        if (!SB) {
+          GB.ok = false;
+          gbRender();
+          return;
+        }
+        try {
+          const { error } = await SB.from("chapel_guestbook").select("id", { count: "exact", head: true });
+          GB.ok = !error;
+        } catch (e) {
+          GB.ok = false;
+        }
+        if (!GB.ok)
+          console.warn("방명록 테이블(chapel_guestbook)을 쓸 수 없어요. supabase.sql 을 확인해 주세요.");
+        gbRender();
+        gbBook();
+        if (GB.ok) {
+          gbLoad("fresh");
+          setInterval(() => gbLoad("merge"), 120000);
+        }
+      }
+      /* mode: "fresh" 처음부터 다시, "merge" 새 글만 위에 더하기, "older" 이전 글 더 보기 */
+      async function gbLoad(mode = "merge") {
+        if (!SB || !GB.ok || GB.loading) return;
+        GB.loading = true;
+        try {
+          let q = SB.from("chapel_guestbook")
+            .select("id,name,t,c,created_at", { count: "exact" })
+            .order("id", { ascending: false })
+            .limit(GB_PAGE);
+          if (mode === "older" && GB.list.length) q = q.lt("id", GB.list[GB.list.length - 1].id);
+          const { data, error, count } = await q;
+          if (error || !Array.isArray(data)) return;
+          const rows = data
+            .map((v) => ({
+              id: Number(v.id),
+              name: cleanText(v.name, 12) || "손님",
+              t: gbClean(v.t, 200),
+              c: Math.abs(v.c | 0) % COLS.length,
+              at: Date.parse(v.created_at) || 0,
+            }))
+            .filter((g) => g.t);
+          if (typeof count === "number") GB.count = count;
+          if (mode === "older") {
+            GB.list = GB.list.concat(rows.filter((r) => !GB.list.some((g) => g.id === r.id)));
+            GB.more = data.length === GB_PAGE;
+          } else if (mode === "fresh" || !GB.list.length) {
+            GB.list = rows;
+            GB.more = data.length === GB_PAGE;
+          } else {
+            const ids = new Set(GB.list.map((g) => g.id));
+            GB.list = rows.filter((r) => !ids.has(r.id)).concat(GB.list);
+          }
+        } catch (e) {
+        } finally {
+          GB.loading = false;
+        }
+        gbRender();
+        gbBook();
+      }
+      function gbRender() {
+        const ready = GB.ok === true;
+        $("gbSubmit").disabled = !ready;
+        $("gbText").disabled = !ready;
+        $("gbName").disabled = !ready;
+        $("gbSum").textContent =
+          GB.ok === false
+            ? "방명록을 준비하고 있어요. 조금만 기다려 주세요."
+            : GB.ok === null
+              ? "방명록을 불러오는 중이에요…"
+              : GB.count
+                ? `지금까지 ${GB.count}개의 글이 남겨졌어요`
+                : "아직 남긴 글이 없어요. 첫 글을 남겨 주세요!";
+        $("gbList").innerHTML = GB.list
+          .map(
+            (g) =>
+              `<li style="--c:${COLS[g.c]}"><div class="gbHd"><b>${esc(g.name)}</b><time>${esc(gbDate(g.at))}</time></div><p>${esc(g.t)}</p></li>`,
+          )
+          .join("");
+        $("gbMore").hidden = !(ready && GB.more);
+      }
+      function openGuestbook() {
+        if (!$("gbName").value.trim() || $("gbName").dataset.auto === "1") {
+          $("gbName").value = myName;
+          $("gbName").dataset.auto = "1";
+        }
+        gbRender();
+        openOv("gbOv");
+        gbLoad("fresh");
+        clearInterval(GB.timer);
+        GB.timer = setInterval(() => {
+          if ($("gbOv").classList.contains("on")) gbLoad("merge");
+          else clearInterval(GB.timer);
+        }, 20000);
+      }
+      $("bGuest").onclick = openGuestbook;
+      $("gbMore").onclick = () => gbLoad("older");
+      $("gbName").addEventListener("input", () => ($("gbName").dataset.auto = "0"));
+      $("gbText").addEventListener(
+        "input",
+        () => ($("gbCount").textContent = `${$("gbText").value.length} / 200`),
+      );
+      $("gbForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (GB.ok !== true) {
+          toast("방명록을 준비하고 있어요");
+          return;
+        }
+        const name = cleanText($("gbName").value, 12) || myName,
+          t = gbClean($("gbText").value, 200);
+        if (!t) {
+          $("gbText").focus();
+          return;
+        }
+        /* 같은 화면에서 너무 자주 남기지 않도록 1분에 한 번 */
+        const wait = 60000 - (Date.now() - (Number(store.get("chapel.gb.last")) || 0));
+        if (wait > 0) {
+          toast(`조금 뒤에 다시 남길 수 있어요 (${Math.ceil(wait / 1000)}초)`);
+          return;
+        }
+        $("gbSubmit").disabled = true;
+        let error = null;
+        try {
+          ({ error } = await SB.from("chapel_guestbook").insert({ name, t, c: myLook.c }));
+        } catch (err) {
+          error = err || "error";
+        }
+        $("gbSubmit").disabled = false;
+        if (error) {
+          toast("남기지 못했어요. 잠시 후 다시 해 주세요");
+          return;
+        }
+        store.set("chapel.gb.last", String(Date.now()));
+        $("gbText").value = "";
+        $("gbCount").textContent = "0 / 200";
+        toast("방명록을 남겼어요. 고마워요!");
+        gbLoad("merge");
+      });
+      /* 책상 위 펼친 방명록: 최근 글 여섯 개를 두 쪽에 나눠 보여 줍니다 */
+      function drawGBBook(g, w, h) {
+        g.fillStyle = "#f7f0df";
+        g.fillRect(0, 0, w, h);
+        const gut = g.createLinearGradient(w / 2 - 40, 0, w / 2 + 40, 0);
+        gut.addColorStop(0, "rgba(120,90,50,0)");
+        gut.addColorStop(0.5, "rgba(120,90,50,.28)");
+        gut.addColorStop(1, "rgba(120,90,50,0)");
+        g.fillStyle = gut;
+        g.fillRect(w / 2 - 40, 0, 80, h);
+        g.fillStyle = "#2c2a33";
+        g.textAlign = "center";
+        g.textBaseline = "alphabetic";
+        g.font = '700 46px "Gowun Batang",serif';
+        g.fillText("방명록", w / 4, 70);
+        g.font = '400 22px "Gowun Dodum",sans-serif';
+        g.fillStyle = "#8a7a62";
+        g.fillText(CFG.title || "", w / 4, 104);
+        const L = GB.list.slice(0, 6);
+        if (!L.length) {
+          g.fillStyle = "#6b6e7a";
+          g.font = '400 28px "Gowun Batang",serif';
+          g.fillText(GB.ok === false ? "곧 열려요" : "첫 글을 남겨 주세요", (w * 3) / 4, h / 2);
+          return;
+        }
+        g.textAlign = "left";
+        /* 왼쪽 쪽은 제목 아래로 세 개, 오른쪽 쪽에 세 개 */
+        const slots = [
+          [40, 160],
+          [40, 310],
+          [40, 460],
+          [w / 2 + 34, 60],
+          [w / 2 + 34, 235],
+          [w / 2 + 34, 410],
+        ];
+        L.forEach((gb, i) => {
+          const [x, y] = slots[i],
+            mw = w / 2 - 80;
+          g.fillStyle = COLS[gb.c];
+          g.beginPath();
+          g.arc(x + 8, y - 9, 8, 0, Math.PI * 2);
+          g.fill();
+          g.fillStyle = "#2c2a33";
+          g.font = '700 26px "Gowun Dodum",sans-serif';
+          g.fillText(fitText(g, gb.name, mw - 26), x + 24, y);
+          g.fillStyle = "#3d3a44";
+          g.font = '400 25px "Gowun Batang",serif';
+          wrapText(g, gb.t.replace(/\n+/g, " "), mw, 3).forEach((ln, k) =>
+            g.fillText(ln, x, y + 38 + k * 34),
+          );
+        });
+      }
+      function gbBook() {
+        if (GB.tex) GB.tex.userData.redraw(drawGBBook);
+      }
+      function buildGuestbook() {
+        const G = new THREE.Group();
+        G.position.set(GB_POS.x, 0, GB_POS.z);
+        G.rotation.y = GB_POS.rot;
+        scene.add(G);
+        box(0.6, 0.06, 0.46, M.woodD, 0, 0.03, 0, G);
+        box(0.16, 0.95, 0.16, M.woodD, 0, 0.5, 0, G);
+        /* 비스듬한 책상과 펼친 책 */
+        const T = new THREE.Group();
+        T.position.set(0, 1.0, 0);
+        T.rotation.x = 0.32;
+        G.add(T);
+        const desk = box(1.02, 0.06, 0.7, M.wood, 0, 0, 0, T);
+        box(0.92, 0.035, 0.6, std(0x7a2430), 0, 0.045, 0, T);
+        GB.tex = cTex(1024, 640, drawGBBook);
+        const page = add(
+          new THREE.Mesh(
+            new THREE.PlaneGeometry(0.88, 0.55),
+            new THREE.MeshStandardMaterial({
+              map: GB.tex,
+              roughness: 0.95,
+              emissiveMap: GB.tex,
+              emissive: 0xffffff,
+              emissiveIntensity: 0.12,
+            }),
+          ),
+          T,
+          false,
+          true,
+        );
+        page.rotation.x = -Math.PI / 2;
+        page.position.set(0, 0.066, 0);
+        SIGNM.push(page.material);
+        page.material.userData.day = 0.12;
+        page.material.userData.night = 0.45;
+        const rib = box(0.03, 0.005, 0.22, std(0xc9a25e), 0.02, 0.068, 0.36, T);
+        rib.rotation.z = 0.05;
+        /* 잉크병과 깃펜 */
+        const ink = add(new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, 0.08, 10), std(0x1d2233)), T);
+        ink.position.set(0.42, 0.08, -0.24);
+        const quill = add(new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.34, 6), std(0xf4efe6)), T);
+        quill.position.set(0.44, 0.2, -0.26);
+        quill.rotation.set(0.2, 0, -0.35);
+        /* 뒤쪽 이름판 */
+        const sg = add(
+          new THREE.Mesh(
+            new THREE.PlaneGeometry(1.0, 0.3),
+            signMat(
+              cTex(512, 154, (g, w, h) => {
+                g.fillStyle = "#3a2a1c";
+                g.fillRect(0, 0, w, h);
+                g.strokeStyle = "#c9a25e";
+                g.lineWidth = 6;
+                g.strokeRect(8, 8, w - 16, h - 16);
+                g.fillStyle = "#f3e6c8";
+                g.textAlign = "center";
+                g.font = '700 58px "Gowun Batang",serif';
+                g.fillText("방명록", w / 2, 82);
+                g.font = '400 26px "Gowun Dodum",sans-serif';
+                g.fillStyle = "#e0cfa6";
+                g.fillText("한마디 남겨 주세요", w / 2, 124);
+              }),
+            ),
+          ),
+          G,
+        );
+        sg.position.set(0, 1.62, -0.34);
+        const sp = box(0.06, 0.62, 0.06, M.woodD, 0, 1.32, -0.37, G);
+        circ(GB_POS.x, GB_POS.z, 0.5);
+        const fx = Math.sin(GB_POS.rot),
+          fz = Math.cos(GB_POS.rot);
+        addIt({
+          k: "guest",
+          x: GB_POS.x + fx * 1.0,
+          z: GB_POS.z + fz * 1.0,
+          r: 2.4,
+          sx: GB_POS.x + fx * 1.1,
+          sz: GB_POS.z + fz * 1.1,
+          srot: GB_POS.rot + Math.PI,
+          label: () => "방명록 쓰기",
+          act: openGuestbook,
+          meshes: [desk, page, sg, sp],
+        });
       }
 
       /* ===== 영상 마당 ===== */
@@ -10070,6 +10480,7 @@
                 room = r;
                 SB = r.sb;
                 SBT = !!rt.tables;
+                gbInit();
                 room.onPeers(onPeers);
                 sendP(true);
                 if (SBT) sbInit();
@@ -10670,6 +11081,7 @@
         buildGuides();
         buildPhotoZone();
         buildCinema();
+        buildGuestbook();
         progress(0.74, "전시실에 걸 사진을 고르는 중이에요");
         await nextFrame();
         bases();
@@ -10718,6 +11130,11 @@
             AU,
             setSound,
             setCinItem,
+            GB,
+            gbUse: (client) => {
+              SB = client;
+              gbInit();
+            },
             openCinema,
             openChat,
             sendChat,

@@ -41,3 +41,23 @@ create policy "모두 쓰기" on chapel_visits for insert to anon with check (tr
 -- 그래서 방문자(anon)에게 읽기 · 새로 쓰기 권한만 직접 줍니다. 고치기 · 지우기 권한은 주지 않습니다.
 grant usage on schema public to anon;
 grant select, insert on chapel_notes, chapel_candles, chapel_visits to anon;
+
+-- ===== 방명록 (2026년 12월 추가) =====
+-- 이미 위의 내용을 실행했다면, 이 아래만 붙여 넣고 Run 해도 됩니다. 여러 번 실행해도 괜찮아요.
+-- 부적절한 글은 Table Editor → chapel_guestbook 에서 그 줄을 지우면 사라져요.
+create table if not exists chapel_guestbook (
+  id bigint generated always as identity primary key,
+  name text not null check (char_length(name) between 1 and 12),
+  t text not null check (char_length(t) between 1 and 200),
+  c smallint not null default 0 check (c between 0 and 15),
+  created_at timestamptz not null default now()
+);
+alter table chapel_guestbook enable row level security;
+drop policy if exists "모두 읽기" on chapel_guestbook;
+drop policy if exists "모두 쓰기" on chapel_guestbook;
+create policy "모두 읽기" on chapel_guestbook for select to anon using (true);
+create policy "모두 쓰기" on chapel_guestbook for insert to anon with check (true);
+-- 방문자는 이름 · 글 · 색만 새로 쓸 수 있어요. (남긴 시각은 서버 시계로 자동 기록, 고치기 · 지우기는 불가)
+grant usage on schema public to anon;
+grant select on chapel_guestbook to anon;
+grant insert (name, t, c) on chapel_guestbook to anon;
