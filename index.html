@@ -1833,9 +1833,6 @@
         <div class="wtext">
           <p class="no" id="wNo"></p>
           <h2 id="wTitle"></h2>
-          <p class="meta" id="wMeta"></p>
-          <p id="wText"></p>
-          <blockquote id="wVerse"></blockquote>
           <p class="tag2" id="wTag">샘플 작품입니다</p>
           <div class="row">
             <button class="btn" id="wPrev" type="button">이전 작품</button>
@@ -4806,9 +4803,9 @@
           pq.position.copy(F.position);
           pq.rotation.copy(F.rotation);
           pq.translateX(fw / 2 - 0.33);
-          pq.translateY(-fh / 2 - 0.26);
+          pq.translateY(-fh / 2 - 0.23);
           pq.translateZ(0.04);
-          pq.scale.set(0.66, 0.18, 1);
+          pq.scale.set(0.66, 0.13, 1);
           h.G.add(pq);
           h.frames.push({ w, k, pm, pq });
           addIt({
@@ -4834,18 +4831,15 @@
       function drawPlaque2(g, w, h, k, wk) {
         g.fillStyle = "#f6f2e8";
         g.fillRect(0, 0, w, h);
+        /* 이름표에는 사진 제목만 (파일 이름 그대로) — 길면 글자를 줄여 한 줄에 맞춰요 */
+        const t = wk.title || "";
+        let fs = 32;
+        do g.font = `700 ${fs}px "Gowun Batang",serif`;
+        while (g.measureText(t).width > w - 28 && --fs > 18);
         g.fillStyle = "#22273a";
         g.textAlign = "left";
-        g.font = '700 26px "Gowun Batang",serif';
-        /* 제목은 파일 이름 그대로 (자동 번호는 붙이지 않아요) */
-        g.fillText(fitText(g, wk.title || "", w - 24), 12, 32);
-        g.fillStyle = "#6b6e7a";
-        g.font = '400 18px "Gowun Dodum",sans-serif';
-        g.fillText(
-          fitText(g, [wk.by && "사진 " + wk.by, wk.when].filter(Boolean).join(" · "), w - 24),
-          12,
-          58,
-        );
+        g.textBaseline = "middle";
+        g.fillText(fitText(g, t, w - 28), 14, h / 2 + 2);
       }
       function loadHall(h) {
         if (h.loaded) return;
@@ -4880,7 +4874,7 @@
                 () => {},
               );
           }
-          const pt = cTex(256, 72, (g, w, hh) => drawPlaque2(g, w, hh, f.k, f.w));
+          const pt = cTex(320, 64, (g, w, hh) => drawPlaque2(g, w, hh, f.k, f.w));
           f.pq.material.map = pt;
           f.pq.material.color.set(0xffffff);
           f.pq.material.needsUpdate = true;
@@ -9503,23 +9497,9 @@
           w = S.works[cur.k];
         if (!w) return;
         $("wImg").src = fullOf(w);
-        $("wImg").alt = w.title + (w.by ? ", 사진 " + w.by : "");
+        $("wImg").alt = w.title;
         $("wNo").textContent = `제${cur.s + 1}전시실 ${S.name} · ${cur.k + 1} / ${S.works.length}`;
-        $("wTitle").textContent = w.title;
-        $("wMeta").textContent = [w.by && "사진 " + w.by, w.when, w.place].filter(Boolean).join(" · ");
-        $("wText").textContent = w.text || "";
-        $("wText").hidden = !w.text;
-        const q = $("wVerse");
-        q.textContent = "";
-        q.hidden = !w.verse;
-        if (w.verse) {
-          q.append(w.verse);
-          if (w.ref) {
-            const c = document.createElement("cite");
-            c.textContent = w.ref;
-            q.appendChild(c);
-          }
-        }
+        $("wTitle").textContent = w.title; /* 사진 제목만 보여 줘요 (작가 · 설명 칸 없음) */
         $("wTag").hidden = !w.sample;
       }
       function stepWork(d) {
@@ -9545,7 +9525,7 @@
               ? S.works
                   .map(
                     (w, k) =>
-                      `<button type="button" data-s="${si}" data-k="${k}"><img alt="" src="${esc(thumbOf(w))}"><b>${esc(w.title)}</b><span>${esc(w.by || "")}</span></button>`,
+                      `<button type="button" data-s="${si}" data-k="${k}"><img alt="" src="${esc(thumbOf(w))}"><b>${esc(w.title)}</b></button>`,
                   )
                   .join("")
               : '<p class="mute lsec">곧 사진이 걸릴 예정이에요.</p>'),
